@@ -119,6 +119,8 @@
   .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
   dialog{border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
   dialog::backdrop{background:rgba(20,12,10,.6)}
+  dialog{transition:opacity .2s}
+  dialog.leve{opacity:.3;cursor:pointer;position:fixed;inset:calc(env(safe-area-inset-top) + 60px) 0 auto;margin:0 auto}dialog.leve *{pointer-events:none}
   .rank{list-style:none;padding:0;margin:12px 0 16px}
   .rank li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #4a3830}
   .rank b{color:var(--c)}
@@ -130,6 +132,7 @@
 <div id="toast" class="titulo" role="status"></div>
 <div id="barra" hidden>
   <div id="status"></div>
+  <button id="btnPlacar" class="prim" hidden>Ver placar final</button>
   <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
 </div>
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
@@ -342,9 +345,10 @@ function aplica(s) {
   j.owner.forEach((o, t) => { if (o >= 0 && !pecas.has(t)) { pecas.add(t); colocaPeca(t, o, animar); } });
   if (animar && s.ultima?.fechados.length) { const n = s.ultima.fechados.length; toast(`+${n} triângulo${n > 1 ? 's' : ''}!`, cor(s.ultima.por).css); if (navigator.vibrate) navigator.vibrate(30); }
   hud();
+  if (!j.over && $('fim').open) fechaFim();
   if (j.over && !fimMostrado) { fimMostrado = true; setTimeout(mostraFim, animar ? 700 : 0); }
 }
-function resetaTabuleiro() { grupoJogo.clear(); desenhados = 0; pecas = new Set(); local = null; }
+function resetaTabuleiro() { if ($('fim').open) fechaFim(); grupoJogo.clear(); desenhados = 0; pecas = new Set(); local = null; }
 function mostraSala() {
   $('codigo').textContent = sala.codigo; $('msgSala').textContent = '';
   $('listaJog').innerHTML = sala.jogadores.map((p, i) => `<li style="--c:${cor(i).css}"><span class="gota"></span>${esc(p.nome)}${p.id === sala.dono ? ' (dono)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('')
@@ -358,6 +362,7 @@ function hud() {
   const j = sala.jogo;
   $('placar').innerHTML = sala.jogadores.map((p, i) => `<div class="jog ${i === j.turn && !j.over ? 'vez' : ''} ${p.online ? '' : 'off'}" style="--c:${cor(i).css}">
     <span class="gota"></span><span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos">${j.score[i]}</span><small>${esc(p.nome)}</small></div>`).join('');
+  botaoPlacar();
   const vez = sala.jogadores[j.turn], minha = j.turn === meuIndice();
   $('status').style.setProperty('--c', cor(j.turn).css);
   $('status').innerHTML = j.over ? 'Fim de jogo!'
@@ -392,11 +397,21 @@ function mostraFim() {
   $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}</b><span class="num">${j.score[i]}</span></li>`).join('');
   const dono = sala.dono === meuId();
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
-  $('fim').showModal();
+  abreFim(false);
 }
-$('fimVer').onclick = () => $('fim').close();
-$('fimDeNovo').onclick = () => { $('fim').close(); manda({ t: 'iniciar' }); };
-$('fimSala').onclick = () => { $('fim').close(); manda({ t: 'sair' }); };
+// "Ver tabuleiro" só deixa o placar transparente (dá para girar o tabuleiro); tocar nele traz de volta
+function abreFim(leve) {
+  const d = $('fim'); if (d.open) d.close();
+  d.classList.toggle('leve', leve); leve ? d.show() : d.showModal(); botaoPlacar();
+}
+const botaoPlacar = () => { $('btnPlacar').hidden = !sala?.jogo?.over || $('fim').open; };
+$('fim').addEventListener('close', botaoPlacar);
+const fechaFim = () => { $('fim').close(); $('fim').classList.remove('leve'); };
+$('fimVer').onclick = () => abreFim(true);
+$('fim').addEventListener('click', e => { if (e.target === $('fim') && $('fim').classList.contains('leve')) abreFim(false); });
+$('btnPlacar').onclick = () => abreFim(false);
+$('fimDeNovo').onclick = () => { fechaFim(); manda({ t: 'iniciar' }); };
+$('fimSala').onclick = () => { fechaFim(); manda({ t: 'sair' }); };
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
 renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
