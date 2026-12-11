@@ -119,8 +119,9 @@
   .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
   dialog{border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
   dialog::backdrop{background:rgba(20,12,10,.6)}
-  dialog{transition:opacity .2s}
-  dialog.leve{opacity:.3;cursor:pointer;position:fixed;inset:calc(env(safe-area-inset-top) + 60px) 0 auto;margin:0 auto}dialog.leve *{pointer-events:none}
+  #btnPlacar{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
+  #btnPlacar span,#btnPlacar span::before,#btnPlacar span::after{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--elastico);position:relative}
+  #btnPlacar span::before,#btnPlacar span::after{content:"";position:absolute;left:0}#btnPlacar span::before{top:-7px}#btnPlacar span::after{top:7px}
   .rank{list-style:none;padding:0;margin:12px 0 16px}
   .rank li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #4a3830}
   .rank b{color:var(--c)}
@@ -132,9 +133,9 @@
 <div id="toast" class="titulo" role="status"></div>
 <div id="barra" hidden>
   <div id="status"></div>
-  <button id="btnPlacar" class="prim" hidden>Ver placar final</button>
   <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
 </div>
+<button id="btnPlacar" aria-label="Abrir o placar final" title="Placar final" hidden><span></span></button>
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
 <div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
 
@@ -161,7 +162,7 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { buildBoard, newGame, play, isLegal, N, pegKey } from '/logic.js';
 {
-const VERSAO = 'v0.3.2';
+const VERSAO = 'v0.3.3';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
@@ -397,19 +398,15 @@ function mostraFim() {
   $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}</b><span class="num">${j.score[i]}</span></li>`).join('');
   const dono = sala.dono === meuId();
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
-  abreFim(false);
+  abreFim();
 }
-// "Ver tabuleiro" só deixa o placar transparente (dá para girar o tabuleiro); tocar nele traz de volta
-function abreFim(leve) {
-  const d = $('fim'); if (d.open) d.close();
-  d.classList.toggle('leve', leve); leve ? d.show() : d.showModal(); botaoPlacar();
-}
+// "Ver tabuleiro" fecha o placar; o botão ☰ no canto traz ele de volta
+function abreFim() { if (!$('fim').open) $('fim').showModal(); botaoPlacar(); }
 const botaoPlacar = () => { $('btnPlacar').hidden = !sala?.jogo?.over || $('fim').open; };
 $('fim').addEventListener('close', botaoPlacar);
-const fechaFim = () => { $('fim').close(); $('fim').classList.remove('leve'); };
-$('fimVer').onclick = () => abreFim(true);
-$('fim').addEventListener('click', e => { if (e.target === $('fim') && $('fim').classList.contains('leve')) abreFim(false); });
-$('btnPlacar').onclick = () => abreFim(false);
+const fechaFim = () => $('fim').close();
+$('fimVer').onclick = fechaFim;
+$('btnPlacar').onclick = abreFim;
 $('fimDeNovo').onclick = () => { fechaFim(); manda({ t: 'iniciar' }); };
 $('fimSala').onclick = () => { fechaFim(); manda({ t: 'sair' }); };
 
