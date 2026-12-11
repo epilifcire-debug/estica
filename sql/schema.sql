@@ -17,3 +17,7 @@ create table if not exists estica.partidas (
   placar jsonb not null,
   terminou_em timestamptz not null default now()
 );
+-- v0.3.0: entrar com Google
+alter table estica.usuarios add column if not exists google_sub text;
+alter table estica.usuarios alter column senha drop not null;
+create unique index if not exists usuarios_google_un on estica.usuarios (google_sub) where google_sub is not null;

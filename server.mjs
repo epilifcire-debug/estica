@@ -7,7 +7,8 @@ import pg from 'pg';
 import { WebSocketServer } from 'ws';
 import { buildBoard, newGame, play } from './public/logic.js';
 
-const { DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL = '', PORT = 80 } = process.env;
+const { DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL = '', GOOGLE_CLIENT_ID = '', PORT = 80 } = process.env;
+const TOKENINFO = process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo'; // trocado só no teste
 if (!DATABASE_URL || !SESSION_SECRET) { console.error('Faltam DATABASE_URL e/ou SESSION_SECRET'); process.exit(1); }
 
 const db = new pg.Pool({ connectionString: DATABASE_URL, max: 5 });
@@ -17,7 +18,8 @@ const PUB = new URL('./public/', import.meta.url).pathname;
 
 // ---------- senha e sessão (só biblioteca padrão) ----------
 const hashSenha = s => { const salt = crypto.randomBytes(16); return salt.toString('hex') + ':' + crypto.scryptSync(s, salt, 64).toString('hex'); };
-const confere = (s, h) => { const [salt, hex] = h.split(':'); return crypto.timingSafeEqual(crypto.scryptSync(s, Buffer.from(salt, 'hex'), 64), Buffer.from(hex, 'hex')); };
+const confere = (s, h) => { if (!h) return false; // conta criada pelo Google não tem senha
+  const [salt, hex] = h.split(':'); return crypto.timingSafeEqual(crypto.scryptSync(s, Buffer.from(salt, 'hex'), 64), Buffer.from(hex, 'hex')); };
 const b64 = s => Buffer.from(s).toString('base64url');
 const assina = s => crypto.createHmac('sha256', SESSION_SECRET).update(s).digest('base64url');
 const criaToken = u => { const p = b64(JSON.stringify({ id: u.id, n: u.usuario, a: u.admin, exp: Date.now() + 30 * 864e5 })); return p + '.' + assina(p); };
@@ -63,6 +65,29 @@ async function api(req, res, rota) {
     const { login = '', senha = '' } = await corpo(req);
     const { rows: [u] } = await db.query('select id, usuario, admin, senha from estica.usuarios where lower(usuario) = lower($1) or email = lower($1)', [login.trim()]);
     if (!u || !confere(senha, u.senha)) return json(res, 401, { erro: 'Usuário/e-mail ou senha incorretos' });
+    return json(res, 200, { token: criaToken(u), usuario: u.usuario, admin: u.admin });
+  }
+  if (rota === '/api/config') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
+  if (rota === '/api/google' && req.method === 'POST') {
+    if (!GOOGLE_CLIENT_ID) return json(res, 400, { erro: 'Entrar com Google não está ativado' });
+    const { credential = '' } = await corpo(req);
+    // o Google confere a assinatura do token; aqui conferimos para quem ele foi emitido
+    const r = await fetch(TOKENINFO + '?id_token=' + encodeURIComponent(credential));
+    const g = r.ok ? await r.json() : {};
+    if (g.aud !== GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(g.iss) || g.email_verified !== 'true' || !g.sub)
+      return json(res, 401, { erro: 'Não deu para confirmar sua conta Google' });
+    const email = g.email.toLowerCase(), admin = email === ADMIN_EMAIL.toLowerCase();
+    // e-mail digitado no cadastro não é confirmado: ao ligar pelo e-mail, a senha antiga cai (quem a criou pode não ser o dono do Gmail)
+    let { rows: [u] } = await db.query('update estica.usuarios set senha = case when google_sub is null then null else senha end, google_sub = $1, admin = admin or $3 where id = (select id from estica.usuarios where google_sub = $1 or email = $2 order by google_sub = $1 desc nulls last limit 1) returning id, usuario, admin', [g.sub, email, admin]);
+    if (!u) {
+      let base = email.split('@')[0].replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 16);
+      if (base.length < 3) base += 'jogador';
+      for (let i = 0; !u && i < 20; i++) {
+        const nome = i ? base + crypto.randomInt(1000, 9999) : base;
+        ({ rows: [u] } = await db.query('insert into estica.usuarios (usuario, email, google_sub, admin) values ($1, $2, $3, $4) on conflict do nothing returning id, usuario, admin', [nome, email, g.sub, admin]));
+      }
+      if (!u) return json(res, 409, { erro: 'Não deu para criar a conta, tente de novo' });
+    }
     return json(res, 200, { token: criaToken(u), usuario: u.usuario, admin: u.admin });
   }
   const eu = lêToken(req.headers.authorization?.replace('Bearer ', ''));

@@ -48,6 +48,7 @@
   .lista li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #43332b;font-size:16px}
   .gota{width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);flex:none}
   .lista small{margin-left:auto;color:var(--apagado);font-size:13px}
+  .ou{display:flex;align-items:center;gap:10px;color:var(--apagado);font-size:13px;margin-top:14px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--linha)}
   .adm{margin-top:14px;padding:10px 12px;border:1px dashed var(--linha);border-radius:10px;font-size:14px;color:var(--apagado)}
 </style>
 <div id="painel">
@@ -55,6 +56,7 @@
   <section class="cartao" id="telaLogin" hidden>
     <div class="logo"><svg width="40" height="36" viewBox="0 0 96 84" aria-hidden="true"><polygon points="48,6 90,78 6,78" fill="#4bb543" stroke="#efe7d2" stroke-width="6" stroke-linejoin="round"/><circle cx="48" cy="6" r="6" fill="#111"/><circle cx="90" cy="78" r="6" fill="#111"/><circle cx="6" cy="78" r="6" fill="#111"/></svg><h1 class="titulo">Estica!</h1></div>
     <p class="sub">Estique elásticos, feche triângulos. Até 4 pessoas, cada uma no seu celular.</p>
+    <div id="google" hidden><div id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin-top:16px"></div><p class="ou">ou com usuário e senha</p></div>
     <div class="abas" role="tablist">
       <button role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
       <button role="tab" id="abaCriar" aria-selected="false">Criar conta</button>
@@ -156,7 +158,7 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { buildBoard, newGame, play, isLegal, N, pegKey } from '/logic.js';
 {
-const VERSAO = 'v0.2.0';
+const VERSAO = 'v0.3.0';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
@@ -262,6 +264,20 @@ async function chama(rota, corpo) {
 }
 function guardaSessao(d) { sessao = d; try { localStorage.setItem('estica-sessao', JSON.stringify(d)); } catch {} conecta(); }
 function abas(criar) { $('abaCriar').setAttribute('aria-selected', criar); $('abaEntrar').setAttribute('aria-selected', !criar); $('fCriar').hidden = !criar; $('fEntrar').hidden = criar; $('msgLogin').textContent = ''; }
+// Entrar com Google: só aparece se o servidor tiver GOOGLE_CLIENT_ID
+chama('/api/config').then(({ googleClientId: id }) => {
+  if (!id) return;
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: id, callback: async ({ credential }) => {
+      $('msgLogin').textContent = '';
+      try { guardaSessao(await chama('/api/google', { credential })); } catch (err) { $('msgLogin').textContent = err.message; }
+    } });
+    google.accounts.id.renderButton($('gBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: 300 });
+    $('google').hidden = false;
+  };
+  document.head.append(s);
+}).catch(() => {});
 $('abaEntrar').onclick = () => abas(false); $('abaCriar').onclick = () => abas(true);
 async function envia(e, fn) {
   e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('msgLogin').textContent = '';

@@ -3,10 +3,13 @@
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import WebSocket from 'ws';
+import http from 'node:http';
 import { buildBoard, newGame, play, isLegal } from './public/logic.js';
 
 const PORT = 3999, URL0 = `http://localhost:${PORT}`;
-const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com' }, stdio: ['ignore', 'pipe', 'inherit'] });
+// Google de mentira: o token é o JSON que o tokeninfo devolveria
+const fakeG = http.createServer((q, r) => { const tok = new URL(q.url, 'http://x').searchParams.get('id_token'); r.writeHead(tok === 'ruim' ? 400 : 200); r.end(tok === 'ruim' ? '{}' : tok); }).listen(4011);
+const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com', GOOGLE_CLIENT_ID: 'cid', GOOGLE_TOKENINFO_URL: 'http://localhost:4011/' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise(ok => srv.stdout.on('data', d => String(d).includes('no ar') && ok()));
 const post = async (r, b, t) => { const x = await fetch(URL0 + r, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return [x.status, await x.json()]; };
 const sufixo = Date.now() % 1e6;
@@ -28,6 +31,17 @@ try {
   const r = await fetch(URL0 + '/api/admin/resumo', { headers: { authorization: 'Bearer ' + a.token } });
   assert.equal(r.status, 403);
 
+  // Google: conta nova, mesma conta de novo, ligação por e-mail (senha antiga cai), token de outro app recusado
+  const gtok = (sub, email, aud = 'cid') => JSON.stringify({ aud, iss: 'https://accounts.google.com', email_verified: 'true', sub, email });
+  const [g1, gu] = await post('/api/google', { credential: gtok('s1' + sufixo, 'novo' + sufixo + '@gmail.com') });
+  assert.equal(g1, 200); assert.equal(gu.usuario, 'novo' + sufixo);
+  assert.equal((await post('/api/google', { credential: gtok('s1' + sufixo, 'novo' + sufixo + '@gmail.com') }))[1].usuario, gu.usuario);
+  const [, ligada] = await post('/api/google', { credential: gtok('s2' + sufixo, 'admin' + sufixo + '@teste.com') });
+  assert.equal(ligada.usuario, 'eric' + sufixo);
+  assert.equal((await post('/api/entrar', { login: 'eric' + sufixo, senha: '123456' }))[0], 401);
+  assert.equal((await post('/api/google', { credential: gtok('s3', 'x@gmail.com', 'outro') }))[0], 401);
+  assert.equal((await post('/api/google', { credential: 'ruim' }))[0], 401);
+  assert.equal((await post('/api/google', { credential: gtok('s4' + sufixo, 'ab@gmail.com') }))[1].usuario.startsWith('abjogador'), true);
   const tokens = [a.token];
   for (let i = 2; i <= 4; i++) tokens.push((await post('/api/cadastro', { usuario: `j${i}_${sufixo}`, senha: '123456' }))[1].token);
   const cli = await Promise.all(tokens.map(t => new Promise(ok => {
@@ -59,4 +73,4 @@ try {
   console.log('partida ok, placar', fim.score);
   cli.forEach(w => w.close());
   console.log('TUDO OK');
-} finally { srv.kill(); }
+} finally { srv.kill(); fakeG.close(); }
