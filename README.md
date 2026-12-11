@@ -10,6 +10,7 @@ Jogo 3D online de esticar elásticos e fechar triângulos (2 a 4 jogadores, cada
 - `DATABASE_URL`: conexão do Postgres
 - `SESSION_SECRET`: segredo que assina o login (texto aleatório longo)
 - `ADMIN_EMAIL`: e-mail do Administrador Master
+- `GOOGLE_CLIENT_ID`: ID do cliente OAuth do Google (botão "Continuar com o Google")
 - `PORT`: porta (80)
 
 ## Rodar e testar
