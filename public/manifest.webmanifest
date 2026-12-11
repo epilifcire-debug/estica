@@ -1,0 +1,17 @@
+{
+  "name": "Estica!",
+  "short_name": "Estica!",
+  "description": "Estique elásticos e feche triângulos com até 4 amigos, cada um no seu celular.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2a1d18",
+  "theme_color": "#2a1d18",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

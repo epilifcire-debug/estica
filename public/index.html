@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1d18">
+<title>Estica!</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+  @font-face{font-family:"Fredoka";src:url(/fonts/fredoka-600.woff2) format("woff2");font-weight:600;font-display:swap}
+  :root{--madeira:#2a1d18;--madeira-2:#3a2a23;--linha:#5a463c;--elastico:#efe7d2;--texto:#fff8ec;--apagado:#cbbca8;--erro:#ff9b85;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:var(--madeira);color:var(--texto);overflow:hidden;-webkit-tap-highlight-color:transparent}
+  canvas{display:block;touch-action:none}
+  .num,.titulo{font-family:"Fredoka",system-ui,sans-serif;font-weight:600}
+  [hidden]{display:none!important}
+  button,input{font:inherit;font-size:16px;color:var(--texto)}
+  button{background:var(--madeira-2);border:1px solid var(--linha);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;transition:transform .15s,opacity .15s}
+  button:active{transform:scale(.97)} button:disabled{opacity:.45;cursor:default}
+  button.prim{background:var(--elastico);color:var(--madeira);border-color:var(--elastico);font-weight:600}
+  button.link{background:none;border:none;color:var(--apagado);text-decoration:underline;min-height:36px;padding:6px}
+  :focus-visible{outline:2px solid var(--elastico);outline-offset:2px}
+  input{width:100%;background:#1c1411;border:1px solid var(--linha);border-radius:10px;padding:11px 12px;min-height:44px}
+  label{display:block;font-size:14px;color:var(--apagado);margin:12px 0 5px}
+  .assin{font-size:12px;color:var(--apagado);text-align:center;line-height:1.5}
+  .assin a{color:var(--apagado)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  #painel{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:rgba(28,19,16,.55);overflow-y:auto}
+  .cartao{width:min(100%,380px);background:var(--madeira);border:1px solid var(--linha);border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  .logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .logo h1{font-size:34px;line-height:1}
+  .sub{color:var(--apagado);font-size:15px;margin-bottom:6px}
+  .abas{display:flex;gap:4px;background:#1c1411;border-radius:12px;padding:4px;margin:16px 0 4px}
+  .abas button{flex:1;border:none;background:none;min-height:40px}
+  .abas button[aria-selected=true]{background:var(--madeira-2)}
+  .msg{min-height:20px;font-size:14px;color:var(--erro);margin-top:10px}
+  .linha{display:flex;gap:8px;margin-top:12px}.linha>*{flex:1}
+  .codigo{font-size:48px;letter-spacing:.12em;text-align:center;margin:6px 0}
+  .lista{list-style:none;padding:0;margin:14px 0}
+  .lista li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #43332b;font-size:16px}
+  .gota{width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);flex:none}
+  .lista small{margin-left:auto;color:var(--apagado);font-size:13px}
+  .adm{margin-top:14px;padding:10px 12px;border:1px dashed var(--linha);border-radius:10px;font-size:14px;color:var(--apagado)}
+</style>
+<div id="painel">
+  <!-- Login / cadastro -->
+  <section class="cartao" id="telaLogin" hidden>
+    <div class="logo"><svg width="40" height="36" viewBox="0 0 96 84" aria-hidden="true"><polygon points="48,6 90,78 6,78" fill="#4bb543" stroke="#efe7d2" stroke-width="6" stroke-linejoin="round"/><circle cx="48" cy="6" r="6" fill="#111"/><circle cx="90" cy="78" r="6" fill="#111"/><circle cx="6" cy="78" r="6" fill="#111"/></svg><h1 class="titulo">Estica!</h1></div>
+    <p class="sub">Estique elásticos, feche triângulos. Até 4 pessoas, cada uma no seu celular.</p>
+    <div class="abas" role="tablist">
+      <button role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
+      <button role="tab" id="abaCriar" aria-selected="false">Criar conta</button>
+    </div>
+    <form id="fEntrar">
+      <label for="eLogin">Usuário ou e-mail</label><input id="eLogin" autocomplete="username" required>
+      <label for="eSenha">Senha</label><input id="eSenha" type="password" autocomplete="current-password" required>
+      <div class="linha"><button class="prim">Entrar</button></div>
+    </form>
+    <form id="fCriar" hidden>
+      <label for="cUsuario">Usuário</label><input id="cUsuario" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]+" title="Letras, números, ponto ou _">
+      <label for="cEmail">E-mail (opcional)</label><input id="cEmail" type="email" autocomplete="email">
+      <label for="cSenha">Senha</label><input id="cSenha" type="password" autocomplete="new-password" required minlength="6">
+      <div class="linha"><button class="prim">Criar conta e jogar</button></div>
+    </form>
+    <p class="msg" id="msgLogin" role="alert"></p>
+    <p class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br><span class="versao"></span></p>
+  </section>
+
+  <!-- Lobby -->
+  <section class="cartao" id="telaLobby" hidden>
+    <h2 class="titulo" style="font-size:28px">Oi, <span id="meuNome"></span>!</h2>
+    <p class="sub">Crie uma sala e mande o código para a galera, ou entre numa sala que já existe.</p>
+    <div class="linha"><button class="prim" id="btnCriar">Criar sala</button></div>
+    <form id="fSala" class="linha" style="align-items:end">
+      <div><label for="codSala">Código da sala</label><input id="codSala" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em" required></div>
+      <button>Entrar</button>
+    </form>
+    <p class="msg" id="msgLobby" role="alert"></p>
+    <div class="adm" id="adm" hidden></div>
+    <div class="linha"><button class="link" id="btnSairConta">Sair da conta</button></div>
+  </section>
+
+  <!-- Sala de espera -->
+  <section class="cartao" id="telaSala" hidden>
+    <p class="sub" style="text-align:center">Código da sala</p>
+    <p class="codigo titulo" id="codigo"></p>
+    <div class="linha"><button id="btnCopiar">Copiar link para convidar</button></div>
+    <ul class="lista" id="listaJog"></ul>
+    <div class="linha"><button class="prim" id="btnComecar">Começar partida</button></div>
+    <p class="sub" id="esperando" style="text-align:center;margin-top:12px"></p>
+    <p class="msg" id="msgSala" role="alert"></p>
+    <div class="linha"><button class="link" id="btnSairSala">Sair da sala</button></div>
+  </section>
+</div>
+
+<style>
+  #placar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;justify-content:center;pointer-events:none}
+  .jog{display:flex;align-items:center;gap:6px;background:rgba(42,29,24,.9);border:2px solid transparent;border-radius:12px;padding:6px 10px;transition:transform .2s,border-color .2s}
+  .jog.vez{border-color:var(--c);transform:translateY(2px)}
+  .jog.off{opacity:.5}
+  .jog .num{font-size:20px;line-height:1}
+  .jog small{color:var(--apagado);font-size:12px;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+  #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(42,29,24,.95) 35%);display:flex;flex-direction:column;gap:6px;align-items:center}
+  #status{font-size:15px;text-align:center;min-height:20px}
+  #status b{color:var(--c)}
+  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .faixa{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:5;background:var(--elastico);color:var(--madeira);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 20px)}
+  .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
+  dialog{border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  dialog::backdrop{background:rgba(20,12,10,.6)}
+  .rank{list-style:none;padding:0;margin:12px 0 16px}
+  .rank li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #4a3830}
+  .rank b{color:var(--c)}
+  #erro3d{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--madeira);z-index:9}
+  #erro3d.on{display:grid}
+  @media (max-width:420px){.jog small{display:none}.jog{padding:6px 8px}}
+</style>
+<div id="placar" aria-live="polite" hidden></div>
+<div id="toast" class="titulo" role="status"></div>
+<div id="barra" hidden>
+  <div id="status"></div>
+  <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
+</div>
+<div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
+<div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
+
+<dialog id="fim">
+  <h2 class="titulo" id="fimTit" style="font-size:26px"></h2>
+  <ul class="rank" id="rank"></ul>
+  <p class="sub" id="fimAviso" style="margin-bottom:12px"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button id="fimVer">Ver tabuleiro</button><button id="fimSala">Sair da sala</button><button class="prim" id="fimDeNovo">Jogar de novo</button>
+  </div>
+</dialog>
+
+<div id="erro3d" role="alert">
+  <div>
+    <svg width="96" height="84" viewBox="0 0 96 84" aria-hidden="true"><polygon points="48,6 90,78 6,78" fill="none" stroke="#efe7d2" stroke-width="4" stroke-dasharray="10 8" stroke-linejoin="round"/><circle cx="48" cy="6" r="5" fill="#111"/><circle cx="90" cy="78" r="5" fill="#111"/><circle cx="6" cy="78" r="5" fill="#111"/></svg>
+    <h2 class="titulo" style="font-size:26px;margin-top:12px">O elástico arrebentou</h2>
+    <p class="sub" style="margin:8px auto 16px;max-width:320px">Este aparelho não conseguiu abrir o tabuleiro 3D. Atualize o navegador ou tente de outro celular.</p>
+    <button class="prim" onclick="location.reload()">Tentar de novo</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '/vendor/three.module.js';
+import { OrbitControls } from '/vendor/OrbitControls.js';
+import { buildBoard, newGame, play, isLegal, N, pegKey } from '/logic.js';
+{
+const VERSAO = 'v0.2.0';
+document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
+const $ = id => document.getElementById(id);
+const CORES = [
+  { nome: 'Verde', hex: 0x4bb543, css: '#4bb543' }, { nome: 'Azul', hex: 0x2f6fd8, css: '#5b8fe6' },
+  { nome: 'Amarelo', hex: 0xf4c21c, css: '#f4c21c' }, { nome: 'Laranja', hex: 0xff7a1a, css: '#ff7a1a' },
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ================= 3D =================
+const H = Math.sqrt(3) / 2;
+const pos = (q, r, y = 0) => new THREE.Vector3(q + r / 2, y, r * H);
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { $('erro3d').classList.add('on'); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a1d18);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 7; controls.maxPolarAngle = 1.25;
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2a23, 1.1));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6);
+sol.position.set(4, 12, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
+Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); scene.add(sol);
+{ // toalha xadrez
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#fbf3ea'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(217,69,47,.55)'; g.fillRect(0, 0, 32, 64); g.fillRect(0, 0, 64, 32);
+  g.fillStyle = '#d9452f'; g.fillRect(0, 0, 32, 32);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(18, 18); tx.magFilter = THREE.NearestFilter; tx.colorSpace = THREE.SRGBColorSpace;
+  const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: tx, roughness: .95 }));
+  mesa.rotation.x = -Math.PI / 2; mesa.position.y = -0.3; mesa.receiveShadow = true; scene.add(mesa);
+}
+const board = buildBoard();
+{ // tabuleiro
+  const s = new THREE.Shape(), R = N + 0.85;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s[i ? 'lineTo' : 'moveTo'](R * Math.cos(a), R * Math.sin(a)); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.18, bevelSegments: 3 });
+  geo.rotateX(-Math.PI / 2); geo.translate(0, -0.3, 0);
+  const tab = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x241a16, roughness: .55 })); tab.castShadow = tab.receiveShadow = true; scene.add(tab);
+}
+const pecaGeo = new THREE.LatheGeometry([[0, 0], [.2, .02], [.24, .1], [.2, .22], [.1, .34], [0, .42]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+const encaixeGeo = new THREE.CircleGeometry(0.2, 20); encaixeGeo.rotateX(-Math.PI / 2);
+const encaixeMat = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: .9 });
+const pecaMats = CORES.map(c => new THREE.MeshStandardMaterial({ color: c.hex, roughness: .35 }));
+const centro = t => t.pts.reduce((v, p) => v.add(pos(...p)), new THREE.Vector3()).multiplyScalar(1 / 3);
+for (const t of board.tris) { const m = new THREE.Mesh(encaixeGeo, encaixeMat); m.position.copy(centro(t)).setY(0.005); scene.add(m); }
+const pinoGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.42, 10); pinoGeo.translate(0, 0.21, 0);
+const pinoMat = new THREE.MeshStandardMaterial({ color: 0x0b0808, roughness: .4 });
+const alvoGeo = new THREE.SphereGeometry(0.45, 8, 6), alvoMat = new THREE.MeshBasicMaterial({ visible: false });
+const pinoAlvo = [], pinoPorChave = {};
+for (const [q, r] of board.pegs) {
+  const p = new THREE.Mesh(pinoGeo, pinoMat); p.position.copy(pos(q, r)); p.castShadow = true; scene.add(p);
+  const a = new THREE.Mesh(alvoGeo, alvoMat); a.position.copy(pos(q, r, 0.25)); a.userData.k = pegKey(q, r); scene.add(a); pinoAlvo.push(a);
+  pinoPorChave[pegKey(q, r)] = [q, r];
+}
+const anelGeo = new THREE.TorusGeometry(0.2, 0.035, 8, 24); anelGeo.rotateX(Math.PI / 2);
+const marcadores = new THREE.Group(); scene.add(marcadores);
+const elasticoMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: .6 });
+const grupoJogo = new THREE.Group(); scene.add(grupoJogo);
+const animacoes = [];
+
+function desenhaElastico(band, n, animar) {
+  const a = pos(...band.pegs[0], 0.3), b = pos(...band.pegs[3], 0.3), len = a.distanceTo(b);
+  const geo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(geo, elasticoMat); m.position.copy(a); m.lookAt(b); m.castShadow = true;
+  m.position.y += 0.01 * (n % 5); // evita "piscar" onde elásticos se sobrepõem
+  if (animar && !calmo) { m.scale.set(1, 1, 0.01); animacoes.push({ t0: performance.now(), dur: 260, f: k => m.scale.z = len * (1 - Math.pow(1 - k, 3)) * (1 + 0.06 * Math.sin(k * Math.PI)) }); }
+  else m.scale.z = len;
+  grupoJogo.add(m);
+}
+function colocaPeca(tid, jogador, animar) {
+  const m = new THREE.Mesh(pecaGeo, pecaMats[jogador]); m.position.copy(centro(board.tris[tid])); m.castShadow = true;
+  if (animar && !calmo) { m.position.y = 1.4; animacoes.push({ t0: performance.now() + 220, dur: 300, f: k => m.position.y = 1.4 * (1 - k) * (1 - k) }); }
+  grupoJogo.add(m);
+}
+function ajusta() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // em pé: olha de lado para o lado reto do hexágono ficar na largura (cabe maior)
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), emPe = w < h;
+  const d = Math.max(5.4 / t, (emPe ? 4.45 : 5.3) / (t * camera.aspect));
+  controls.maxDistance = d * 1.4;
+  const incl = emPe ? 0.22 : 0.36, giro = emPe ? Math.PI / 2 : 0;
+  camera.position.set(Math.sin(giro) * d * incl, d * Math.sqrt(1 - incl * incl), Math.cos(giro) * d * incl);
+  controls.target.set(0, 0, 0); controls.update();
+}
+addEventListener('resize', ajusta); ajusta();
+renderer.setAnimationLoop(now => {
+  for (let i = animacoes.length - 1; i >= 0; i--) { const a = animacoes[i], k = Math.min(1, Math.max(0, (now - a.t0) / a.dur)); a.f(k); if (k >= 1) animacoes.splice(i, 1); }
+  marcadores.children.forEach((m, i) => { if (i && !calmo) m.scale.setScalar(1 + 0.12 * Math.sin(now / 180)); });
+  controls.update(); renderer.render(scene, camera);
+});
+
+// ================= conta =================
+let sessao = null; try { sessao = JSON.parse(localStorage.getItem('estica-sessao')); } catch {}
+const meuId = () => sessao && JSON.parse(atob(sessao.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).id;
+async function chama(rota, corpo) {
+  const r = await fetch(rota, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(sessao && { authorization: 'Bearer ' + sessao.token }) }, body: corpo && JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({ erro: 'Sem resposta do servidor' }));
+  if (!r.ok) throw new Error(d.erro || 'Erro');
+  return d;
+}
+function guardaSessao(d) { sessao = d; try { localStorage.setItem('estica-sessao', JSON.stringify(d)); } catch {} conecta(); }
+function abas(criar) { $('abaCriar').setAttribute('aria-selected', criar); $('abaEntrar').setAttribute('aria-selected', !criar); $('fCriar').hidden = !criar; $('fEntrar').hidden = criar; $('msgLogin').textContent = ''; }
+$('abaEntrar').onclick = () => abas(false); $('abaCriar').onclick = () => abas(true);
+async function envia(e, fn) {
+  e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('msgLogin').textContent = '';
+  try { guardaSessao(await fn()); } catch (err) { $('msgLogin').textContent = err.message; } finally { b.disabled = false; }
+}
+$('fEntrar').onsubmit = e => envia(e, () => chama('/api/entrar', { login: $('eLogin').value, senha: $('eSenha').value }));
+$('fCriar').onsubmit = e => envia(e, () => chama('/api/cadastro', { usuario: $('cUsuario').value.trim(), email: $('cEmail').value.trim(), senha: $('cSenha').value }));
+$('btnSairConta').onclick = () => { try { localStorage.removeItem('estica-sessao'); } catch {} sessao = null; ws?.close(4000); ws = null; mostra('telaLogin'); };
+
+// ================= salas (WebSocket) =================
+let ws = null, espera = 1000, sala = null;
+function conecta() {
+  if (!sessao) return mostra('telaLogin');
+  const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?token=' + encodeURIComponent(sessao.token));
+  sock.onopen = () => { espera = 1000; $('faixaConexao').hidden = true; const c = new URLSearchParams(location.search).get('sala'); if (c) { manda({ t: 'entrar', codigo: c }); history.replaceState(null, '', '/'); } };
+  sock.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'sala') aplica(m.sala); if (m.t === 'erro') erro(m.erro); };
+  sock.onclose = e => {
+    if (sock !== ws) return;
+    if (e.code === 4001) { sessao = null; try { localStorage.removeItem('estica-sessao'); } catch {} return mostra('telaLogin'); }
+    if (e.code === 4002) { $('faixaConexao').textContent = 'O Estica! foi aberto em outra aba.'; $('faixaConexao').hidden = false; return; }
+    $('faixaConexao').hidden = false; setTimeout(conecta, espera); espera = Math.min(espera * 2, 15000);
+  };
+}
+const manda = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+function erro(t) { const alvo = !sala ? 'msgLobby' : !sala.jogo ? 'msgSala' : null; if (alvo) $(alvo).textContent = t; else toast(t, '#efe7d2'); }
+function mostra(tela) {
+  for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
+  $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = !!tela;
+  if (tela === 'telaLobby') { $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumoAdmin(); }
+}
+async function resumoAdmin() {
+  $('adm').hidden = !sessao.admin; if (!sessao.admin) return;
+  try { const r = await chama('/api/admin/resumo'); $('adm').textContent = `Administrador Master · ${r.usuarios} jogadores cadastrados · ${r.partidas} partidas terminadas · ${r.salasAbertas} salas abertas (${r.jogando} jogando agora)`; }
+  catch { $('adm').textContent = 'Administrador Master'; }
+}
+$('btnCriar').onclick = () => manda({ t: 'criar' });
+$('fSala').onsubmit = e => { e.preventDefault(); manda({ t: 'entrar', codigo: $('codSala').value.trim() }); };
+$('btnSairSala').onclick = () => manda({ t: 'sair' });
+$('btnComecar').onclick = () => manda({ t: 'iniciar' });
+$('btnCopiar').onclick = async () => {
+  const link = location.origin + '/?sala=' + sala.codigo;
+  try { await navigator.clipboard.writeText(link); $('btnCopiar').textContent = 'Link copiado!'; } catch { $('btnCopiar').textContent = link; }
+  setTimeout(() => $('btnCopiar').textContent = 'Copiar link para convidar', 2500);
+};
+
+// ================= estado da partida =================
+let local = null, desenhados = 0, pecas = new Set(), escolhido = null, fimMostrado = false;
+const meuIndice = () => sala.jogadores.findIndex(p => p.id === meuId());
+const cor = i => CORES[i];
+
+function aplica(s) {
+  sala = s; limpaSelecao();
+  if (!s) { resetaTabuleiro(); return mostra('telaLobby'); }
+  if (!s.jogo) { resetaTabuleiro(); fimMostrado = false; mostraSala(); return mostra('telaSala'); }
+  mostra(null);
+  const j = s.jogo;
+  if (j.placed.length < desenhados) resetaTabuleiro();
+  if (!j.placed.length) fimMostrado = false;
+  local = newGame(board, j.players); j.placed.forEach(id => play(local, id)); // mesmo estado do servidor, para os destaques
+  const animar = desenhados > 0 && j.placed.length === desenhados + 1;
+  for (; desenhados < j.placed.length; desenhados++) desenhaElastico(board.bands[j.placed[desenhados]], desenhados, animar);
+  j.owner.forEach((o, t) => { if (o >= 0 && !pecas.has(t)) { pecas.add(t); colocaPeca(t, o, animar); } });
+  if (animar && s.ultima?.fechados.length) { const n = s.ultima.fechados.length; toast(`+${n} triângulo${n > 1 ? 's' : ''}!`, cor(s.ultima.por).css); if (navigator.vibrate) navigator.vibrate(30); }
+  hud();
+  if (j.over && !fimMostrado) { fimMostrado = true; setTimeout(mostraFim, animar ? 700 : 0); }
+}
+function resetaTabuleiro() { grupoJogo.clear(); desenhados = 0; pecas = new Set(); local = null; }
+function mostraSala() {
+  $('codigo').textContent = sala.codigo; $('msgSala').textContent = '';
+  $('listaJog').innerHTML = sala.jogadores.map((p, i) => `<li style="--c:${cor(i).css}"><span class="gota"></span>${esc(p.nome)}${p.id === sala.dono ? ' (dono)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('')
+    + (sala.jogadores.length < 4 ? `<li style="color:var(--apagado)">Lugar livre: até 4 jogadores</li>` : '');
+  const dono = sala.dono === meuId();
+  $('btnComecar').hidden = !dono; $('btnComecar').disabled = sala.jogadores.length < 2;
+  const nomeDono = sala.jogadores.find(p => p.id === sala.dono)?.nome;
+  $('esperando').textContent = dono ? (sala.jogadores.length < 2 ? 'Espere pelo menos mais 1 jogador entrar.' : '') : `Esperando ${nomeDono} começar a partida.`;
+}
+function hud() {
+  const j = sala.jogo;
+  $('placar').innerHTML = sala.jogadores.map((p, i) => `<div class="jog ${i === j.turn && !j.over ? 'vez' : ''} ${p.online ? '' : 'off'}" style="--c:${cor(i).css}">
+    <span class="gota"></span><span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos">${j.score[i]}</span><small>${esc(p.nome)}</small></div>`).join('');
+  const vez = sala.jogadores[j.turn], minha = j.turn === meuIndice();
+  $('status').style.setProperty('--c', cor(j.turn).css);
+  $('status').innerHTML = j.over ? 'Fim de jogo!'
+    : !minha ? `Vez de <b>${esc(vez.nome)}</b>${vez.online ? '' : ' (desconectou, esperando voltar)'}`
+    : escolhido ? '<b>Sua vez</b>: agora toque no pino onde o elástico termina'
+    : `<b>Sua vez</b>: toque no pino onde o elástico começa · ${j.bandsLeft[j.turn]} elásticos`;
+}
+function limpaSelecao() { escolhido = null; marcadores.clear(); }
+function toque(k) {
+  const j = sala?.jogo;
+  if (!j || j.over || j.turn !== meuIndice()) return;
+  if (escolhido) {
+    const b = escolhido.opcoes.find(b => b.ends.includes(k) && k !== escolhido.k);
+    if (b) { limpaSelecao(); hud(); return manda({ t: 'jogar', band: b.id }); }
+    if (k === escolhido.k) { limpaSelecao(); return hud(); }
+  }
+  const opcoes = board.bands.filter(b => b.ends.includes(k) && isLegal(local, b));
+  if (!opcoes.length) return toast('Desse pino não sai elástico', '#efe7d2');
+  escolhido = { k, opcoes }; marcadores.clear();
+  const c = cor(j.turn).hex;
+  const add = (kk, op) => { const m = new THREE.Mesh(anelGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op })); m.position.copy(pos(...pinoPorChave[kk], 0.43)); marcadores.add(m); };
+  add(k, 1); for (const b of opcoes) add(b.ends[0] === k ? b.ends[1] : b.ends[0], 0.7);
+  hud();
+}
+let toastT;
+function toast(txt, c) { const t = $('toast'); t.textContent = txt; t.style.color = c; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1300); }
+
+function mostraFim() {
+  const j = sala.jogo, ordem = [...sala.jogadores.keys()].sort((a, b) => j.score[b] - j.score[a]);
+  const top = j.score[ordem[0]], venc = ordem.filter(i => j.score[i] === top);
+  $('fimTit').textContent = venc.length > 1 ? 'Empate!' : venc[0] === meuIndice() ? 'Você venceu!' : `${sala.jogadores[venc[0]].nome} venceu!`;
+  $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}</b><span class="num">${j.score[i]}</span></li>`).join('');
+  const dono = sala.dono === meuId();
+  $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
+  $('fim').showModal();
+}
+$('fimVer').onclick = () => $('fim').close();
+$('fimDeNovo').onclick = () => { $('fim').close(); manda({ t: 'iniciar' }); };
+$('fimSala').onclick = () => { $('fim').close(); manda({ t: 'sair' }); };
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pinoAlvo)[0];
+  if (hit) toque(hit.object.userData.k); else if (escolhido) { limpaSelecao(); hud(); }
+});
+
+// ================= PWA: aviso de versão nova =================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(reg => {
+    const avisa = w => { $('faixaVersao').hidden = false; $('btnAtualizar').onclick = () => w.postMessage('atualizar'); };
+    if (reg.waiting && navigator.serviceWorker.controller) avisa(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisa(w); }); });
+  }).catch(() => {});
+  let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recarregou) { recarregou = true; location.reload(); } });
+}
+
+if (sessao) conecta(); else mostra('telaLogin');
+window.__estica = { sala: () => sala, toque, board, manda };
+}
+</script>
+</body>
+</html>

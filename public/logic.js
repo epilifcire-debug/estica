@@ -1,0 +1,69 @@
+// Regras do jogo (puro, sem DOM) — o mesmo código vai rodar no servidor na versão online.
+export const N = 4; // hexágono de lado 4: 61 pinos, 96 triângulos
+const DIRS = [[1, 0], [0, 1], [-1, 1]];
+const key = (q, r) => q + ',' + r;
+const edgeKey = (a, b) => { const x = key(...a), y = key(...b); return x < y ? x + '|' + y : y + '|' + x; };
+
+export function buildBoard() {
+  const pegs = [], set = new Set();
+  for (let q = -N; q <= N; q++) for (let r = -N; r <= N; r++)
+    if (Math.abs(q + r) <= N) { pegs.push([q, r]); set.add(key(q, r)); }
+  const has = (q, r) => set.has(key(q, r));
+  const bands = [];
+  for (const [q, r] of pegs) for (const [dq, dr] of DIRS) {
+    if (!has(q + 3 * dq, r + 3 * dr)) continue;
+    const p = [0, 1, 2, 3].map(i => [q + i * dq, r + i * dr]);
+    bands.push({ id: bands.length, pegs: p, ends: [key(...p[0]), key(...p[3])], edges: [0, 1, 2].map(i => edgeKey(p[i], p[i + 1])) });
+  }
+  const tris = [];
+  for (const [q, r] of pegs) {
+    const up = [[q, r], [q + 1, r], [q, r + 1]], down = [[q, r], [q - 1, r + 1], [q, r + 1]];
+    for (const t of [up, down]) if (t.every(p => has(...p)))
+      tris.push({ id: tris.length, pts: t, edges: [edgeKey(t[0], t[1]), edgeKey(t[1], t[2]), edgeKey(t[0], t[2])] });
+  }
+  return { pegs, bands, tris, key };
+}
+
+export function newGame(board, players) {
+  return {
+    board, players, turn: 0, over: false,
+    bandsLeft: Array(players).fill(players === 2 ? 10 : 12),
+    piecesLeft: Array(players).fill(21),
+    score: Array(players).fill(0),
+    placed: [],               // ids dos elásticos, em ordem
+    edges: new Set(), pegsUsed: new Set(),
+    owner: Array(board.tris.length).fill(-1),
+  };
+}
+
+export function isLegal(s, band) {
+  if (s.over || s.bandsLeft[s.turn] <= 0 || s.placed.includes(band.id)) return false;
+  if (band.edges.every(e => s.edges.has(e))) return false;         // precisa esticar algo novo
+  if (s.placed.length && !band.pegs.some(p => s.pegsUsed.has(key(...p)))) return false; // tem que encostar em outro elástico
+  return true;
+}
+
+// Aplica a jogada; devolve os triângulos fechados nela ou null se for inválida.
+export function play(s, bandId) {
+  const band = s.board.bands[bandId];
+  if (!band || !isLegal(s, band)) return null;
+  const p = s.turn;
+  s.placed.push(band.id); s.bandsLeft[p]--;
+  band.edges.forEach(e => s.edges.add(e));
+  band.pegs.forEach(pg => s.pegsUsed.add(key(...pg)));
+  const closed = [];
+  for (const t of s.board.tris) {
+    if (s.owner[t.id] !== -1 || !t.edges.every(e => s.edges.has(e))) continue;
+    if (s.piecesLeft[p] <= 0) break;
+    s.owner[t.id] = p; s.piecesLeft[p]--; s.score[p]++; closed.push(t.id);
+  }
+  // próximo jogador que ainda tem jogada; se ninguém tiver, acabou
+  for (let i = 1; i <= s.players; i++) {
+    s.turn = (p + i) % s.players;
+    if (s.board.bands.some(b => isLegal(s, b))) return closed;
+  }
+  s.over = true;
+  return closed;
+}
+
+export const pegKey = key;
