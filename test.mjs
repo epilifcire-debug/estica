@@ -4,12 +4,30 @@ import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import WebSocket from 'ws';
 import http from 'node:http';
-import { buildBoard, newGame, play, isLegal } from './public/logic.js';
+import { buildBoard, newGame, play, isLegal, forfeit, fromPublic } from './public/logic.js';
 
+// regras: triângulo que ficou sem peça não vai para o próximo jogador; desistência
+{
+  const b0 = buildBoard(), g = newGame(b0, 2); g.piecesLeft[0] = 0;
+  // fecha um triângulo com o jogador 0 sem peças, depois o jogador 1 joga longe: não pode ganhar aquele triângulo
+  const tri = b0.tris[0], usados = [];
+  for (const e of tri.edges) { const bd = b0.bands.find(x => x.edges.includes(e) && isLegal(g, x)); if (bd && !usados.includes(bd.id)) { g.turn = 0; play(g, bd.id); usados.push(bd.id); } }
+  assert.ok(tri.edges.every(e => g.edges.has(e)), 'o teste precisa fechar o triângulo');
+  {
+    assert.equal(g.owner[tri.id], -1);
+    g.turn = 1; const outra = b0.bands.find(x => isLegal(g, x) && !b0.tris.some(t => g.owner[t.id] === -1 && t.edges.every(e => g.edges.has(e) || x.edges.includes(e)) && t.edges.some(e => x.edges.includes(e) && !g.edges.has(e))));
+    play(g, outra.id); assert.equal(g.owner[tri.id], -1);
+  }
+  const h = newGame(b0, 3); assert.equal(forfeit(h, 0), true); assert.equal(h.turn, 1); assert.equal(h.over, false);
+  forfeit(h, 2); assert.equal(h.over, true);
+  const k = fromPublic(b0, { players: 2, turn: 1, over: false, bandsLeft: [9, 10], score: [0, 0], owner: Array(b0.tris.length).fill(-1), placed: [0], out: [false, false] });
+  assert.equal(k.turn, 1); assert.ok(k.pegsUsed.size === 4);
+  console.log('regras ok');
+}
 const PORT = 3999, URL0 = `http://localhost:${PORT}`;
 // Google de mentira: o token é o JSON que o tokeninfo devolveria
 const fakeG = http.createServer((q, r) => { const tok = new URL(q.url, 'http://x').searchParams.get('id_token'); r.writeHead(tok === 'ruim' ? 400 : 200); r.end(tok === 'ruim' ? '{}' : tok); }).listen(4011);
-const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com', GOOGLE_CLIENT_ID: 'cid', GOOGLE_TOKENINFO_URL: 'http://localhost:4011/' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, ESPERA_VOLTA_MS: '400', SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com', GOOGLE_CLIENT_ID: 'cid', GOOGLE_TOKENINFO_URL: 'http://localhost:4011/' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise(ok => srv.stdout.on('data', d => String(d).includes('no ar') && ok()));
 const post = async (r, b, t) => { const x = await fetch(URL0 + r, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return [x.status, await x.json()]; };
 const sufixo = Date.now() % 1e6;
@@ -17,11 +35,16 @@ try {
   assert.equal((await fetch(URL0 + '/health')).status, 200);
   assert.equal((await fetch(URL0 + '/nao-existe')).status, 404);
   assert.equal((await fetch(URL0 + '/../server.mjs')).status, 404);
+  // token forjado (assinatura com outro tamanho em bytes) não pode derrubar o servidor
+  await new Promise(ok => { const w = new WebSocket(`ws://localhost:${PORT}/ws?token=eyJpZCI6MX0.${'é'.repeat(43)}`); w.on('close', ok); w.on('error', ok); });
+  await new Promise(ok => { const w = new WebSocket(`ws://localhost:${PORT}/ws?token=%%%.x`); w.on('close', ok); w.on('error', ok); });
+  assert.equal((await fetch(URL0 + '/api/eu', { headers: { authorization: 'Bearer abc.' + 'é'.repeat(43) } })).status, 401);
+  assert.equal((await fetch(URL0 + '/health')).status, 200);
   // cadastro: com e-mail do admin, sem e-mail, inválidos
   const [c1, a] = await post('/api/cadastro', { usuario: 'eric' + sufixo, email: 'admin@teste.com'.replace('@', sufixo + '@'), senha: '123456' });
   assert.equal(c1, 201);
   const [c2, adm] = await post('/api/cadastro', { usuario: 'adm' + sufixo, email: 'admin@teste.com', senha: '123456' });
-  if (c2 === 201) assert.equal(adm.admin, true); // na 1ª rodada do teste
+  if (c2 === 201) assert.equal(adm.admin, false); // e-mail digitado não é confirmado: cadastro nunca vira admin
   assert.equal((await post('/api/cadastro', { usuario: 'x', senha: '123456' }))[0], 400);
   assert.equal((await post('/api/cadastro', { usuario: 'eric' + sufixo, senha: '123456' }))[0], 409);
   // login por usuário e por e-mail
@@ -71,6 +94,20 @@ try {
   const fim = cli[3].ult.jogo;
   assert.equal(fim.over, true); assert.deepEqual(fim.score, espelho.score);
   console.log('partida ok, placar', fim.score);
+
+  // desistência: quem sai no meio não trava a vez; com 1 só na mesa a partida acaba
+  m(cli[0], { t: 'iniciar' }); await espera();
+  assert.equal(cli[0].ult.jogo.placed.length, 0);
+  m(cli[1], { t: 'sair' }); await espera();
+  assert.deepEqual(cli[0].ult.jogo.out, [false, true, false, false]);
+  m(cli[0], { t: 'jogar', band: b.bands.find(x => isLegal(newGame(b, 4), x)).id }); await espera();
+  assert.equal(cli[0].ult.jogo.turn, 2); // pulou quem saiu
+  cli[2].close(); await espera(700); // caiu e não voltou a tempo
+  assert.equal(cli[0].ult.jogo.out[2], true);
+  assert.equal(cli[0].ult.jogo.turn, 3);
+  m(cli[3], { t: 'sair' }); await espera();
+  assert.equal(cli[0].ult.jogo, null); // acabou; quem saiu deixou a sala
+  console.log('desistência ok');
   cli.forEach(w => w.close());
   console.log('TUDO OK');
 } finally { srv.kill(); fakeG.close(); }

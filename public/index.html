@@ -112,6 +112,7 @@
   .jog small{color:var(--apagado);font-size:12px;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
   #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(42,29,24,.95) 35%);display:flex;flex-direction:column;gap:6px;align-items:center}
   #status{font-size:15px;text-align:center;min-height:20px}
+  #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;min-height:40px;padding:6px 12px;font-size:13px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #status b{color:var(--c)}
   #toast{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
   #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -136,6 +137,7 @@
   <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
 </div>
 <button id="btnPlacar" aria-label="Abrir o placar final" title="Placar final" hidden><span></span></button>
+<button id="btnDesistir" hidden>Sair da partida</button>
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
 <div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
 
@@ -160,9 +162,9 @@
 <script type="module">
 import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
-import { buildBoard, newGame, play, isLegal, N, pegKey } from '/logic.js';
+import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.3.4';
 {
-const VERSAO = 'v0.3.3';
+const VERSAO = 'v0.3.4';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
@@ -310,6 +312,7 @@ function erro(t) { const alvo = !sala ? 'msgLobby' : !sala.jogo ? 'msgSala' : nu
 function mostra(tela) {
   for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
   $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = !!tela;
+  if (tela) $('btnDesistir').hidden = true;
   if (tela === 'telaLobby') { $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumoAdmin(); }
 }
 async function resumoAdmin() {
@@ -340,7 +343,7 @@ function aplica(s) {
   const j = s.jogo;
   if (j.placed.length < desenhados) resetaTabuleiro();
   if (!j.placed.length) fimMostrado = false;
-  local = newGame(board, j.players); j.placed.forEach(id => play(local, id)); // mesmo estado do servidor, para os destaques
+  local = fromPublic(board, j); // mesmo estado do servidor, para os destaques
   const animar = desenhados > 0 && j.placed.length === desenhados + 1;
   for (; desenhados < j.placed.length; desenhados++) desenhaElastico(board.bands[j.placed[desenhados]], desenhados, animar);
   j.owner.forEach((o, t) => { if (o >= 0 && !pecas.has(t)) { pecas.add(t); colocaPeca(t, o, animar); } });
@@ -361,12 +364,15 @@ function mostraSala() {
 }
 function hud() {
   const j = sala.jogo;
-  $('placar').innerHTML = sala.jogadores.map((p, i) => `<div class="jog ${i === j.turn && !j.over ? 'vez' : ''} ${p.online ? '' : 'off'}" style="--c:${cor(i).css}">
-    <span class="gota"></span><span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos">${j.score[i]}</span><small>${esc(p.nome)}</small></div>`).join('');
+  const fora = i => !!j.out?.[i];
+  $('placar').innerHTML = sala.jogadores.map((p, i) => `<div class="jog ${i === j.turn && !j.over ? 'vez' : ''} ${p.online && !fora(i) ? '' : 'off'}" style="--c:${cor(i).css}">
+    <span class="gota"></span><span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos${fora(i) ? ', saiu da partida' : ''}">${j.score[i]}</span><small>${esc(p.nome)}${fora(i) ? ' (saiu)' : ''}</small></div>`).join('');
   botaoPlacar();
   const vez = sala.jogadores[j.turn], minha = j.turn === meuIndice();
+  $('btnDesistir').hidden = j.over || fora(meuIndice());
   $('status').style.setProperty('--c', cor(j.turn).css);
   $('status').innerHTML = j.over ? 'Fim de jogo!'
+    : fora(meuIndice()) ? `Você saiu desta partida. Vez de <b>${esc(vez.nome)}</b>`
     : !minha ? `Vez de <b>${esc(vez.nome)}</b>${vez.online ? '' : ' (desconectou, esperando voltar)'}`
     : escolhido ? '<b>Sua vez</b>: agora toque no pino onde o elástico termina'
     : `<b>Sua vez</b>: toque no pino onde o elástico começa · ${j.bandsLeft[j.turn]} elásticos`;
@@ -392,10 +398,12 @@ let toastT;
 function toast(txt, c) { const t = $('toast'); t.textContent = txt; t.style.color = c; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1300); }
 
 function mostraFim() {
-  const j = sala.jogo, ordem = [...sala.jogadores.keys()].sort((a, b) => j.score[b] - j.score[a]);
-  const top = j.score[ordem[0]], venc = ordem.filter(i => j.score[i] === top);
+  // quem saiu no meio da partida não vence: vai para o fim da lista
+  const fora = i => !!j.out?.[i];
+  const ordem = [...sala.jogadores.keys()].sort((a, b) => fora(a) - fora(b) || j.score[b] - j.score[a]);
+  const top = j.score[ordem[0]], venc = ordem.filter(i => !fora(i) && j.score[i] === top);
   $('fimTit').textContent = venc.length > 1 ? 'Empate!' : venc[0] === meuIndice() ? 'Você venceu!' : `${sala.jogadores[venc[0]].nome} venceu!`;
-  $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}</b><span class="num">${j.score[i]}</span></li>`).join('');
+  $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}</b><span class="num">${j.score[i]}</span></li>`).join('');
   const dono = sala.dono === meuId();
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
   abreFim();
@@ -405,6 +413,7 @@ function abreFim() { if (!$('fim').open) $('fim').showModal(); botaoPlacar(); }
 const botaoPlacar = () => { $('btnPlacar').hidden = !sala?.jogo?.over || $('fim').open; };
 $('fim').addEventListener('close', botaoPlacar);
 const fechaFim = () => $('fim').close();
+$('btnDesistir').onclick = () => { if (confirm('Sair da partida? Você perde a vez até o fim e os outros continuam jogando.')) manda({ t: 'sair' }); };
 $('fimVer').onclick = fechaFim;
 $('btnPlacar').onclick = abreFim;
 $('fimDeNovo').onclick = () => { fechaFim(); manda({ t: 'iniciar' }); };

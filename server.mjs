@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import pg from 'pg';
 import { WebSocketServer } from 'ws';
-import { buildBoard, newGame, play } from './public/logic.js';
+import { buildBoard, newGame, play, forfeit } from './public/logic.js';
 
 const { DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL = '', GOOGLE_CLIENT_ID = '', PORT = 80 } = process.env;
 const TOKENINFO = process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo'; // trocado só no teste
@@ -24,10 +24,15 @@ const b64 = s => Buffer.from(s).toString('base64url');
 const assina = s => crypto.createHmac('sha256', SESSION_SECRET).update(s).digest('base64url');
 const criaToken = u => { const p = b64(JSON.stringify({ id: u.id, n: u.usuario, a: u.admin, exp: Date.now() + 30 * 864e5 })); return p + '.' + assina(p); };
 function lêToken(t = '') {
-  const [p, s] = t.split('.');
-  if (!p || !s || s.length !== 43 || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(assina(p)))) return null;
-  const u = JSON.parse(Buffer.from(p, 'base64url'));
-  return u.exp > Date.now() ? u : null;
+  try {
+    const [p, s] = String(t).split('.');
+    if (!p || !s) return null;
+    const a = Buffer.from(s), b = Buffer.from(assina(p));
+    // tamanhos diferentes derrubavam o servidor (timingSafeEqual exige o mesmo tamanho em bytes)
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const u = JSON.parse(Buffer.from(p, 'base64url'));
+    return u && u.exp > Date.now() ? u : null;
+  } catch { return null; }
 }
 
 // limite simples contra chute de senha: 10 tentativas por IP a cada 10 min
@@ -51,7 +56,8 @@ async function api(req, res, rota) {
     if (!RX_USUARIO.test(usuario)) return json(res, 400, { erro: 'Usuário precisa ter de 3 a 20 letras, números, ponto ou _' });
     if (email && !RX_EMAIL.test(email)) return json(res, 400, { erro: 'E-mail inválido' });
     if (senha.length < 6) return json(res, 400, { erro: 'A senha precisa ter pelo menos 6 caracteres' });
-    const admin = !!email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    // e-mail digitado aqui não é confirmado, então o cadastro nunca vira admin (admin só pelo Google com o e-mail confirmado)
+    const admin = false;
     try {
       const { rows: [u] } = await db.query('insert into estica.usuarios (usuario, email, senha, admin) values ($1, nullif($2, \'\'), $3, $4) returning id, usuario, admin', [usuario, email.toLowerCase(), hashSenha(senha), admin]);
       return json(res, 201, { token: criaToken(u), usuario: u.usuario, admin: u.admin });
@@ -132,17 +138,36 @@ function estadoPublico(s) {
   return {
     codigo: s.codigo, dono: s.dono,
     jogadores: s.jogadores.map(p => ({ id: p.id, nome: p.nome, online: conexoes.has(p.id) })),
-    jogo: j && { players: j.players, turn: j.turn, over: j.over, bandsLeft: j.bandsLeft, score: j.score, placed: j.placed, owner: j.owner },
+    jogo: j && { players: j.players, turn: j.turn, over: j.over, bandsLeft: j.bandsLeft, score: j.score, placed: j.placed, owner: j.owner, out: j.out },
     ultima: s.ultima,
   };
 }
 function avisaSala(s) { const msg = JSON.stringify({ t: 'sala', sala: estadoPublico(s) }); for (const p of s.jogadores) conexoes.get(p.id)?.send(msg); }
 const manda = (ws, obj) => ws.send(JSON.stringify(obj));
 
+// fim de partida: salva o placar e tira da sala quem já tinha saído
+async function fimDePartida(s) {
+  const j = s.jogo;
+  await db.query('insert into estica.partidas (sala, jogadores, placar) values ($1, $2, $3)', [s.codigo, JSON.stringify(s.jogadores.map(p => p.nome)), JSON.stringify(j.score)])
+    .catch(e => console.error('Falha ao salvar partida', e));
+  if (s.jogo !== j) return;
+  const ficaram = s.jogadores.filter(p => ondeEsta.get(p.id) === s.codigo);
+  if (ficaram.length < s.jogadores.length) { s.jogadores = ficaram; s.jogo = null; s.dono = ficaram[0]?.id; if (ficaram.length) avisaSala(s); }
+  if (!s.jogadores.length) salas.delete(s.codigo);
+}
+
+// tira o jogador da partida em andamento (saiu ou ficou fora tempo demais) para a vez não travar
+function desiste(s, id) {
+  const j = s.jogo, i = s.jogadores.findIndex(p => p.id === id);
+  if (!j || j.over || i < 0 || !forfeit(j, i)) return;
+  avisaSala(s);
+  if (j.over) fimDePartida(s);
+}
+
 function saiDaSala(id) {
   const s = salas.get(ondeEsta.get(id)); ondeEsta.delete(id);
   if (!s) return;
-  if (s.jogo && !s.jogo.over) return avisaSala(s); // no meio da partida o lugar fica guardado
+  if (s.jogo && !s.jogo.over) { avisaSala(s); return desiste(s, id); } // sair no meio da partida é desistir
   s.jogadores = s.jogadores.filter(p => p.id !== id);
   if (!s.jogadores.length) return salas.delete(s.codigo);
   if (s.dono === id) s.dono = s.jogadores[0].id;
@@ -183,38 +208,43 @@ async function trata(eu, ws, m) {
     if (!fechados) return manda(ws, { t: 'erro', erro: 'Esse elástico não vale' });
     s.ultima = { band: Number(m.band), fechados, por };
     avisaSala(s);
-    if (j.over) {
-      await db.query('insert into estica.partidas (sala, jogadores, placar) values ($1, $2, $3)', [s.codigo, JSON.stringify(s.jogadores.map(p => p.nome)), JSON.stringify(j.score)])
-        .catch(e => console.error('Falha ao salvar partida', e));
-      // quem saiu durante a partida perde o lugar agora
-      const ficaram = s.jogadores.filter(p => ondeEsta.get(p.id) === s.codigo);
-      if (ficaram.length < s.jogadores.length) { s.jogadores = ficaram; s.jogo = null; s.dono = ficaram[0]?.id; avisaSala(s); }
-      if (!s.jogadores.length) salas.delete(s.codigo);
-    }
+    if (j.over) await fimDePartida(s);
   }
 }
 
+const ESPERA_VOLTA = Number(process.env.ESPERA_VOLTA_MS) || 9e4; // trocado só no teste
+const foraDoAr = new Map(); // id do usuário → timer
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
 wss.on('connection', (ws, req) => {
   const eu = lêToken(new URL(req.url, 'http://x').searchParams.get('token'));
   if (!eu) return ws.close(4001, 'login');
   conexoes.get(eu.id)?.close(4002, 'outra aba');
   conexoes.set(eu.id, ws);
+  clearTimeout(foraDoAr.get(eu.id)); foraDoAr.delete(eu.id);
   const s = salas.get(ondeEsta.get(eu.id));
   if (s) avisaSala(s); else manda(ws, { t: 'sala', sala: null });
   ws.on('message', d => { let m; try { m = JSON.parse(d); } catch { return; } trata(eu, ws, m).catch(e => { console.error(e); manda(ws, { t: 'erro', erro: 'Erro no servidor' }); }); });
   ws.on('close', () => {
     if (conexoes.get(eu.id) !== ws) return;
     conexoes.delete(eu.id);
-    const s = salas.get(ondeEsta.get(eu.id)); if (s) avisaSala(s);
+    const s = salas.get(ondeEsta.get(eu.id)); if (!s) return;
+    avisaSala(s);
+    // no meio da partida, quem não volta em 90 s sai da vez para os outros não ficarem presos
+    if (s.jogo && !s.jogo.over) foraDoAr.set(eu.id, setTimeout(() => {
+      foraDoAr.delete(eu.id);
+      if (!conexoes.has(eu.id) && salas.get(ondeEsta.get(eu.id)) === s) desiste(s, eu.id);
+    }, ESPERA_VOLTA).unref());
   });
 });
 
-// salas esquecidas (ninguém online há 30 min) são apagadas
+// salas esquecidas (ninguém online há 30 min) são apagadas; tentativas velhas de login também
 setInterval(() => {
-  for (const s of salas.values()) if (!s.jogadores.some(p => conexoes.has(p.id)) && Date.now() - s.criada > 18e5) {
-    s.jogadores.forEach(p => ondeEsta.delete(p.id)); salas.delete(s.codigo);
+  const agora = Date.now();
+  for (const s of salas.values()) {
+    if (s.jogadores.some(p => conexoes.has(p.id))) s.vista = agora;
+    else if (agora - (s.vista || s.criada) > 18e5) { s.jogadores.forEach(p => { if (ondeEsta.get(p.id) === s.codigo) ondeEsta.delete(p.id); }); salas.delete(s.codigo); }
   }
+  for (const [ip, t] of tentativas) if (!t.some(x => agora - x < 6e5)) tentativas.delete(ip);
 }, 6e4).unref();
 
 server.listen(PORT, () => console.log('Estica! no ar na porta', PORT));

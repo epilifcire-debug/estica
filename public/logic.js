@@ -33,11 +33,38 @@ export function newGame(board, players) {
     placed: [],               // ids dos elásticos, em ordem
     edges: new Set(), pegsUsed: new Set(),
     owner: Array(board.tris.length).fill(-1),
+    out: Array(players).fill(false), // quem saiu ou ficou fora tempo demais: perde a vez de vez
   };
 }
 
+// Monta o estado a partir do que o servidor manda (o servidor é a fonte da verdade)
+export function fromPublic(board, j) {
+  const s = newGame(board, j.players);
+  for (const id of j.placed) { const b = board.bands[id]; s.placed.push(id); b.edges.forEach(e => s.edges.add(e)); b.pegs.forEach(pg => s.pegsUsed.add(key(...pg))); }
+  Object.assign(s, { turn: j.turn, over: j.over, bandsLeft: [...j.bandsLeft], score: [...j.score], owner: [...j.owner], out: j.out ? [...j.out] : s.out });
+  return s;
+}
+
+// próximo jogador que ainda tem jogada; se ninguém tiver (ou só sobrou um na mesa), acabou
+function avança(s, de) {
+  if (s.out.filter(x => !x).length < 2) { s.over = true; return; }
+  for (let i = 1; i <= s.players; i++) {
+    s.turn = (de + i) % s.players;
+    if (s.board.bands.some(b => isLegal(s, b))) return;
+  }
+  s.over = true;
+}
+
+// Tira um jogador da partida (saiu ou sumiu); devolve true se mudou algo
+export function forfeit(s, p) {
+  if (s.over || s.out[p]) return false;
+  s.out[p] = true;
+  if (s.turn === p || s.out.filter(x => !x).length < 2) avança(s, p);
+  return true;
+}
+
 export function isLegal(s, band) {
-  if (s.over || s.bandsLeft[s.turn] <= 0 || s.placed.includes(band.id)) return false;
+  if (s.over || s.out[s.turn] || s.bandsLeft[s.turn] <= 0 || s.placed.includes(band.id)) return false;
   if (band.edges.every(e => s.edges.has(e))) return false;         // precisa esticar algo novo
   if (s.placed.length && !band.pegs.some(p => s.pegsUsed.has(key(...p)))) return false; // tem que encostar em outro elástico
   return true;
@@ -48,21 +75,18 @@ export function play(s, bandId) {
   const band = s.board.bands[bandId];
   if (!band || !isLegal(s, band)) return null;
   const p = s.turn;
+  const novas = new Set(band.edges.filter(e => !s.edges.has(e)));
   s.placed.push(band.id); s.bandsLeft[p]--;
   band.edges.forEach(e => s.edges.add(e));
   band.pegs.forEach(pg => s.pegsUsed.add(key(...pg)));
+  // só conta triângulo fechado por esta jogada (um que ficou sem peça antes não passa para o próximo)
   const closed = [];
   for (const t of s.board.tris) {
-    if (s.owner[t.id] !== -1 || !t.edges.every(e => s.edges.has(e))) continue;
+    if (s.owner[t.id] !== -1 || !t.edges.some(e => novas.has(e)) || !t.edges.every(e => s.edges.has(e))) continue;
     if (s.piecesLeft[p] <= 0) break;
     s.owner[t.id] = p; s.piecesLeft[p]--; s.score[p]++; closed.push(t.id);
   }
-  // próximo jogador que ainda tem jogada; se ninguém tiver, acabou
-  for (let i = 1; i <= s.players; i++) {
-    s.turn = (p + i) % s.players;
-    if (s.board.bands.some(b => isLegal(s, b))) return closed;
-  }
-  s.over = true;
+  avança(s, p);
   return closed;
 }
 

@@ -17,4 +17,4 @@ Jogo 3D online de esticar elásticos e fechar triângulos (2 a 4 jogadores, cada
 `npm install && npm start` · `DATABASE_URL=<postgres de teste> npm test` (joga uma partida de 4 pelo WebSocket)
 
 ## Ao publicar versão nova
-Troque a versão em `public/index.html` (VERSAO), `public/404.html`, `public/sw.js` (VERSAO) e `package.json`, para o celular mostrar o aviso de atualização.
+Troque a versão em `public/index.html` (VERSAO e o `?v=` do import de `logic.js`), `public/404.html`, `public/offline.html`, `public/privacidade.html`, `public/sw.js` (VERSAO e o `?v=`) e `package.json`, para o celular mostrar o aviso de atualização.
