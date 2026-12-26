@@ -1,6 +1,6 @@
 // Troque a versão a cada deploy para o celular avisar "Tem versão nova".
-const VERSAO = 'estica-v0.3.4';
-const ARQUIVOS = ['/', '/index.html', '/404.html', '/offline.html', '/logic.js?v=0.3.4', '/vendor/three.module.js', '/vendor/OrbitControls.js', '/fonts/fredoka-600.woff2', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const VERSAO = 'estica-v0.4.0';
+const ARQUIVOS = ['/', '/index.html', '/404.html', '/offline.html', '/logic.js?v=0.4.0', '/som.js?v=0.4.0', '/vendor/three.module.js', '/vendor/OrbitControls.js', '/fonts/fredoka-600.woff2', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'atualizar') self.skipWaiting(); });

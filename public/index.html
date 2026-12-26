@@ -112,13 +112,15 @@
   .jog small{color:var(--apagado);font-size:12px;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
   #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(42,29,24,.95) 35%);display:flex;flex-direction:column;gap:6px;align-items:center}
   #status{font-size:15px;text-align:center;min-height:20px}
-  #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;min-height:40px;padding:6px 12px;font-size:13px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
+  #btnSom{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);color:var(--elastico);z-index:4}
+  #btnSom[hidden],#btnSom [hidden]{display:none}
+  #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:68px;min-height:48px;padding:6px 12px;font-size:13px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #status b{color:var(--c)}
   #toast{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   .faixa{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:5;background:var(--elastico);color:var(--madeira);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 20px)}
   .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
-  dialog{border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  dialog{margin:auto;border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
   dialog::backdrop{background:rgba(20,12,10,.6)}
   #btnPlacar{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #btnPlacar span,#btnPlacar span::before,#btnPlacar span::after{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--elastico);position:relative}
@@ -137,6 +139,7 @@
   <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
 </div>
 <button id="btnPlacar" aria-label="Abrir o placar final" title="Placar final" hidden><span></span></button>
+<button id="btnSom" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path id="somOnda" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path id="somX" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button id="btnDesistir" hidden>Sair da partida</button>
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
 <div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
@@ -162,15 +165,19 @@
 <script type="module">
 import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
-import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.3.4';
+import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.4.0';
+import { criaSom } from '/som.js?v=0.4.0';
 {
-const VERSAO = 'v0.3.4';
+const VERSAO = 'v0.4.0';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
   { nome: 'Verde', hex: 0x4bb543, css: '#4bb543' }, { nome: 'Azul', hex: 0x2f6fd8, css: '#5b8fe6' },
   { nome: 'Amarelo', hex: 0xf4c21c, css: '#f4c21c' }, { nome: 'Laranja', hex: 0xff7a1a, css: '#ff7a1a' },
 ];
+const som = criaSom('estica');
+const rotuloSom = () => { const m = som.mudo(); $('somOnda').toggleAttribute('hidden', m); $('somX').toggleAttribute('hidden', !m); $('btnSom').setAttribute('aria-label', m ? 'Ligar som' : 'Desligar som'); };
+$('btnSom').onclick = () => { som.mudo(!som.mudo()); rotuloSom(); }; rotuloSom();
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -180,7 +187,7 @@ const pos = (q, r, y = 0) => new THREE.Vector3(q + r / 2, y, r * H);
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { $('erro3d').classList.add('on'); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a1d18);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -211,35 +218,45 @@ const encaixeGeo = new THREE.CircleGeometry(0.2, 20); encaixeGeo.rotateX(-Math.P
 const encaixeMat = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: .9 });
 const pecaMats = CORES.map(c => new THREE.MeshStandardMaterial({ color: c.hex, roughness: .35 }));
 const centro = t => t.pts.reduce((v, p) => v.add(pos(...p)), new THREE.Vector3()).multiplyScalar(1 / 3);
-for (const t of board.tris) { const m = new THREE.Mesh(encaixeGeo, encaixeMat); m.position.copy(centro(t)).setY(0.005); scene.add(m); }
-const pinoGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.42, 10); pinoGeo.translate(0, 0.21, 0);
-const pinoMat = new THREE.MeshStandardMaterial({ color: 0x0b0808, roughness: .4 });
+// peças iguais viram uma malha só: 1 desenho em vez de 1 por peça
+const molde = new THREE.Object3D();
+function serie(geo, mat, max, sombra) { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.castShadow = sombra; m.frustumCulled = false; scene.add(m); return m; }
+function poe(m, i, p) { molde.position.copy(p); molde.rotation.set(0, 0, 0); molde.scale.set(1, 1, 1); molde.updateMatrix(); m.setMatrixAt(i, molde.matrix); m.count = Math.max(m.count, i + 1); m.instanceMatrix.needsUpdate = true; }
+const encaixes = serie(encaixeGeo, encaixeMat, board.tris.length, false);
+board.tris.forEach((t, i) => poe(encaixes, i, centro(t).setY(0.005)));
+const pinoGeo = new THREE.CylinderGeometry(0.075, 0.09, 0.42, 10); pinoGeo.translate(0, 0.21, 0);
+const pinoMat = new THREE.MeshStandardMaterial({ color: 0xd8b48a, roughness: .5 }); // madeira clara: o pino preto sumia no tabuleiro
+const pinos = serie(pinoGeo, pinoMat, board.pegs.length, true);
 const alvoGeo = new THREE.SphereGeometry(0.45, 8, 6), alvoMat = new THREE.MeshBasicMaterial({ visible: false });
 const pinoAlvo = [], pinoPorChave = {};
 for (const [q, r] of board.pegs) {
-  const p = new THREE.Mesh(pinoGeo, pinoMat); p.position.copy(pos(q, r)); p.castShadow = true; scene.add(p);
+  poe(pinos, pinos.count, pos(q, r));
   const a = new THREE.Mesh(alvoGeo, alvoMat); a.position.copy(pos(q, r, 0.25)); a.userData.k = pegKey(q, r); scene.add(a); pinoAlvo.push(a);
   pinoPorChave[pegKey(q, r)] = [q, r];
 }
 const anelGeo = new THREE.TorusGeometry(0.2, 0.035, 8, 24); anelGeo.rotateX(Math.PI / 2);
 const marcadores = new THREE.Group(); scene.add(marcadores);
 const elasticoMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: .6 });
-const grupoJogo = new THREE.Group(); scene.add(grupoJogo);
+const elasticoGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6); elasticoGeo.translate(0, 0.5, 0); elasticoGeo.rotateX(Math.PI / 2);
+const elasticos = serie(elasticoGeo, elasticoMat, board.bands.length, true);
+const pecas3d = pecaMats.map(m => serie(pecaGeo, m, board.tris.length, true));
 const animacoes = [];
+// só desenha quando algo muda: esperando a vez, o celular descansa
+let desenhar = true;
+function mudou() { desenhar = renderer.shadowMap.needsUpdate = true; }
+document.addEventListener('visibilitychange', mudou); renderer.domElement.addEventListener('webglcontextrestored', mudou);
 
 function desenhaElastico(band, n, animar) {
   const a = pos(...band.pegs[0], 0.3), b = pos(...band.pegs[3], 0.3), len = a.distanceTo(b);
-  const geo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);
-  const m = new THREE.Mesh(geo, elasticoMat); m.position.copy(a); m.lookAt(b); m.castShadow = true;
-  m.position.y += 0.01 * (n % 5); // evita "piscar" onde elásticos se sobrepõem
-  if (animar && !calmo) { m.scale.set(1, 1, 0.01); animacoes.push({ t0: performance.now(), dur: 260, f: k => m.scale.z = len * (1 - Math.pow(1 - k, 3)) * (1 + 0.06 * Math.sin(k * Math.PI)) }); }
-  else m.scale.z = len;
-  grupoJogo.add(m);
+  a.y += 0.01 * (n % 5); // evita "piscar" onde elásticos se sobrepõem
+  const estica = z => { molde.position.copy(a); molde.lookAt(b); molde.scale.set(1, 1, z); molde.updateMatrix(); elasticos.setMatrixAt(n, molde.matrix); elasticos.instanceMatrix.needsUpdate = true; };
+  elasticos.count = n + 1; estica(animar && !calmo ? 0.01 : len); mudou();
+  if (animar && !calmo) animacoes.push({ t0: performance.now(), dur: 260, f: k => estica(Math.max(0.01, len * (1 - Math.pow(1 - k, 3)) * (1 + 0.06 * Math.sin(k * Math.PI)))) });
 }
 function colocaPeca(tid, jogador, animar) {
-  const m = new THREE.Mesh(pecaGeo, pecaMats[jogador]); m.position.copy(centro(board.tris[tid])); m.castShadow = true;
-  if (animar && !calmo) { m.position.y = 1.4; animacoes.push({ t0: performance.now() + 220, dur: 300, f: k => m.position.y = 1.4 * (1 - k) * (1 - k) }); }
-  grupoJogo.add(m);
+  const m = pecas3d[jogador], i = m.count, c = centro(board.tris[tid]), cai = y => poe(m, i, c.setY(y));
+  cai(animar && !calmo ? 1.4 : 0); mudou();
+  if (animar && !calmo) animacoes.push({ t0: performance.now() + 220, dur: 300, f: k => cai(1.4 * (1 - k) * (1 - k)) });
 }
 function ajusta() {
   const w = innerWidth, h = innerHeight;
@@ -250,13 +267,15 @@ function ajusta() {
   controls.maxDistance = d * 1.4;
   const incl = emPe ? 0.22 : 0.36, giro = emPe ? Math.PI / 2 : 0;
   camera.position.set(Math.sin(giro) * d * incl, d * Math.sqrt(1 - incl * incl), Math.cos(giro) * d * incl);
-  controls.target.set(0, 0, 0); controls.update();
+  controls.target.set(0, 0, 0); controls.update(); mudou();
 }
 addEventListener('resize', ajusta); ajusta();
 renderer.setAnimationLoop(now => {
+  if (animacoes.length) mudou();
   for (let i = animacoes.length - 1; i >= 0; i--) { const a = animacoes[i], k = Math.min(1, Math.max(0, (now - a.t0) / a.dur)); a.f(k); if (k >= 1) animacoes.splice(i, 1); }
-  marcadores.children.forEach((m, i) => { if (i && !calmo) m.scale.setScalar(1 + 0.12 * Math.sin(now / 180)); });
-  controls.update(); renderer.render(scene, camera);
+  if (marcadores.children.length && !calmo) { desenhar = true; marcadores.children.forEach((m, i) => { if (i) m.scale.setScalar(1 + 0.12 * Math.sin(now / 180)); }); }
+  if (!controls.update() && !desenhar) return;
+  desenhar = false; renderer.render(scene, camera);
 });
 
 // ================= conta =================
@@ -311,7 +330,7 @@ const manda = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 function erro(t) { const alvo = !sala ? 'msgLobby' : !sala.jogo ? 'msgSala' : null; if (alvo) $(alvo).textContent = t; else toast(t, '#efe7d2'); }
 function mostra(tela) {
   for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
-  $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = !!tela;
+  $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = $('btnSom').hidden = !!tela;
   if (tela) $('btnDesistir').hidden = true;
   if (tela === 'telaLobby') { $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumoAdmin(); }
 }
@@ -336,7 +355,7 @@ const meuIndice = () => sala.jogadores.findIndex(p => p.id === meuId());
 const cor = i => CORES[i];
 
 function aplica(s) {
-  sala = s; limpaSelecao();
+  const antes = sala; sala = s; limpaSelecao();
   if (!s) { resetaTabuleiro(); return mostra('telaLobby'); }
   if (!s.jogo) { resetaTabuleiro(); fimMostrado = false; mostraSala(); return mostra('telaSala'); }
   mostra(null);
@@ -344,15 +363,20 @@ function aplica(s) {
   if (j.placed.length < desenhados) resetaTabuleiro();
   if (!j.placed.length) fimMostrado = false;
   local = fromPublic(board, j); // mesmo estado do servidor, para os destaques
-  const animar = desenhados > 0 && j.placed.length === desenhados + 1;
+  const animar = !!antes?.jogo && antes.codigo === s.codigo && j.placed.length === desenhados + 1;
   for (; desenhados < j.placed.length; desenhados++) desenhaElastico(board.bands[j.placed[desenhados]], desenhados, animar);
   j.owner.forEach((o, t) => { if (o >= 0 && !pecas.has(t)) { pecas.add(t); colocaPeca(t, o, animar); } });
   if (animar && s.ultima?.fechados.length) { const n = s.ultima.fechados.length; toast(`+${n} triângulo${n > 1 ? 's' : ''}!`, cor(s.ultima.por).css); if (navigator.vibrate) navigator.vibrate(30); }
+  if (antes?.codigo === s.codigo) { // quem recarrega a página não ouve a partida de novo
+    if (!j.placed.length && antes.jogo?.placed.length !== 0) som.toca('comeca');
+    if (animar) { som.toca('elastico'); if (s.ultima?.fechados.length) som.toca('ponto'); }
+    if (!j.over && j.turn === meuIndice() && antes.jogo && antes.jogo.turn !== j.turn) som.toca('vez');
+  }
   hud();
   if (!j.over && $('fim').open) fechaFim();
-  if (j.over && !fimMostrado) { fimMostrado = true; setTimeout(mostraFim, animar ? 700 : 0); }
+  if (j.over && !fimMostrado) { fimMostrado = true; setTimeout(() => mostraFim(animar), animar ? 700 : 0); }
 }
-function resetaTabuleiro() { if ($('fim').open) fechaFim(); grupoJogo.clear(); desenhados = 0; pecas = new Set(); local = null; }
+function resetaTabuleiro() { if ($('fim').open) fechaFim(); for (const m of [elasticos, ...pecas3d]) m.count = 0; animacoes.length = 0; mudou(); desenhados = 0; pecas = new Set(); local = null; }
 function mostraSala() {
   $('codigo').textContent = sala.codigo; $('msgSala').textContent = '';
   $('listaJog').innerHTML = sala.jogadores.map((p, i) => `<li style="--c:${cor(i).css}"><span class="gota"></span>${esc(p.nome)}${p.id === sala.dono ? ' (dono)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('')
@@ -377,18 +401,18 @@ function hud() {
     : escolhido ? '<b>Sua vez</b>: agora toque no pino onde o elástico termina'
     : `<b>Sua vez</b>: toque no pino onde o elástico começa · ${j.bandsLeft[j.turn]} elásticos`;
 }
-function limpaSelecao() { escolhido = null; marcadores.clear(); }
+function limpaSelecao() { escolhido = null; marcadores.clear(); mudou(); }
 function toque(k) {
   const j = sala?.jogo;
   if (!j || j.over || j.turn !== meuIndice()) return;
   if (escolhido) {
     const b = escolhido.opcoes.find(b => b.ends.includes(k) && k !== escolhido.k);
     if (b) { limpaSelecao(); hud(); return manda({ t: 'jogar', band: b.id }); }
-    if (k === escolhido.k) { limpaSelecao(); return hud(); }
+    if (k === escolhido.k) { som.toca('larga'); limpaSelecao(); return hud(); }
   }
   const opcoes = board.bands.filter(b => b.ends.includes(k) && isLegal(local, b));
-  if (!opcoes.length) return toast('Desse pino não sai elástico', '#efe7d2');
-  escolhido = { k, opcoes }; marcadores.clear();
+  if (!opcoes.length) { som.toca('erro'); return toast('Desse pino não sai elástico', '#efe7d2'); }
+  escolhido = { k, opcoes }; marcadores.clear(); mudou(); som.toca('pino');
   const c = cor(j.turn).hex;
   const add = (kk, op) => { const m = new THREE.Mesh(anelGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op })); m.position.copy(pos(...pinoPorChave[kk], 0.43)); marcadores.add(m); };
   add(k, 1); for (const b of opcoes) add(b.ends[0] === k ? b.ends[1] : b.ends[0], 0.7);
@@ -397,12 +421,14 @@ function toque(k) {
 let toastT;
 function toast(txt, c) { const t = $('toast'); t.textContent = txt; t.style.color = c; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1300); }
 
-function mostraFim() {
+function mostraFim(comSom) {
+  const j = sala.jogo;
   // quem saiu no meio da partida não vence: vai para o fim da lista
   const fora = i => !!j.out?.[i];
   const ordem = [...sala.jogadores.keys()].sort((a, b) => fora(a) - fora(b) || j.score[b] - j.score[a]);
   const top = j.score[ordem[0]], venc = ordem.filter(i => !fora(i) && j.score[i] === top);
   $('fimTit').textContent = venc.length > 1 ? 'Empate!' : venc[0] === meuIndice() ? 'Você venceu!' : `${sala.jogadores[venc[0]].nome} venceu!`;
+  if (comSom) som.toca(venc.includes(meuIndice()) ? 'vitoria' : 'derrota');
   $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}</b><span class="num">${j.score[i]}</span></li>`).join('');
   const dono = sala.dono === meuId();
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
