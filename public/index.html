@@ -46,7 +46,6 @@
   .codigo{font-size:48px;letter-spacing:.12em;text-align:center;margin:6px 0}
   .lista{list-style:none;padding:0;margin:14px 0}
   .lista li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #43332b;font-size:16px}
-  .gota{width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);flex:none}
   .lista small{margin-left:auto;color:var(--apagado);font-size:13px}
   .ou{display:flex;align-items:center;gap:10px;color:var(--apagado);font-size:13px;margin-top:14px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--linha)}
   .adm{margin-top:14px;padding:10px 12px;border:1px dashed var(--linha);border-radius:10px;font-size:14px;color:var(--apagado)}
@@ -104,30 +103,47 @@
 </div>
 
 <style>
-  #placar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;justify-content:center;pointer-events:none}
-  .jog{display:flex;align-items:center;gap:6px;background:rgba(42,29,24,.9);border:2px solid transparent;border-radius:12px;padding:6px 10px;transition:transform .2s,border-color .2s}
-  .jog.vez{border-color:var(--c);transform:translateY(2px)}
-  .jog.off{opacity:.5}
-  .jog .num{font-size:20px;line-height:1}
-  .jog small{color:var(--apagado);font-size:12px;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+  #placar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 8px 0;justify-content:center;pointer-events:none}
+  .jog{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;min-width:0;flex:0 1 112px;background:rgba(30,20,16,.92);border:1px solid #4a372e;border-radius:14px;padding:6px 9px 6px 7px;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s,opacity .2s}
+  .jog .ico{grid-row:span 2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+  .jog .num{font-size:22px;line-height:1}
+  .jog .nome{font-size:11px;color:var(--apagado);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .jog .el{position:absolute;top:-7px;right:6px;font-size:10px;line-height:1;padding:3px 6px;border-radius:99px;background:#1a110d;border:1px solid #4a372e;color:var(--elastico)}
+  .jog.vez{border-color:var(--c);box-shadow:0 0 0 1.5px var(--c),0 6px 18px rgba(0,0,0,.45);transform:translateY(3px)}
+  .jog.off{opacity:.45}
   #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(42,29,24,.95) 35%);display:flex;flex-direction:column;gap:6px;align-items:center}
-  #status{font-size:15px;text-align:center;min-height:20px}
+  #status{font-size:15px;text-align:left;max-width:min(94vw,520px);min-height:40px;display:flex;align-items:center;gap:8px;background:rgba(30,20,16,.92);border:1px solid var(--linha);border-radius:99px;padding:6px 16px 6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  #status:empty{display:none}
   #btnSom{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);color:var(--elastico);z-index:4}
   #btnSom[hidden],#btnSom [hidden]{display:none}
   #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:68px;min-height:48px;padding:6px 12px;font-size:13px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #status b{color:var(--c)}
-  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
+  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 118px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   .faixa{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:5;background:var(--elastico);color:var(--madeira);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 20px)}
   .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
-  dialog{margin:auto;border:none;border-radius:16px;background:var(--madeira);color:var(--texto);padding:20px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  dialog{margin:auto;border:1px solid var(--linha);border-radius:20px;background:var(--madeira);color:var(--texto);padding:22px 20px 18px;width:min(92vw,400px);box-shadow:0 14px 50px rgba(0,0,0,.55)}
+  dialog[open]{animation:entra .22s ease-out}
+  @keyframes entra{from{opacity:0;transform:scale(.94)}}
   dialog::backdrop{background:rgba(20,12,10,.6)}
   #btnPlacar{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #btnPlacar span,#btnPlacar span::before,#btnPlacar span::after{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--elastico);position:relative}
   #btnPlacar span::before,#btnPlacar span::after{content:"";position:absolute;left:0}#btnPlacar span::before{top:-7px}#btnPlacar span::after{top:7px}
-  .rank{list-style:none;padding:0;margin:12px 0 16px}
-  .rank li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #4a3830}
-  .rank b{color:var(--c)}
+  .fimTopo{text-align:center}
+  .fimTopo .coroa{display:block;margin:0 auto -6px}
+  .fimTopo .ico{filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+  #fimTit{font-size:28px;line-height:1.1;margin-top:6px;text-wrap:balance}
+  #fimSub{color:var(--apagado);font-size:15px;margin-top:4px}
+  .rank{list-style:none;padding:0;margin:16px 0 14px;display:grid;gap:8px}
+  .rank li{display:grid;grid-template-columns:30px auto 1fr auto;align-items:center;column-gap:8px;row-gap:5px;background:#21160f;border:1px solid #3e2e26;border-radius:12px;padding:8px 12px 9px 8px}
+  .rank li.ganhou{border-color:var(--c)}
+  .rank .pos{font-family:"Fredoka",system-ui,sans-serif;font-weight:600;font-size:15px;text-align:center;color:var(--apagado)}
+  .rank li:nth-child(1) .pos{color:#ffd45c}.rank li:nth-child(2) .pos{color:#d9dde3}.rank li:nth-child(3) .pos{color:#e0a06a}
+  .rank .nome{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rank .num{font-size:20px}
+  .rank .barra{grid-column:3/-1;height:5px;border-radius:9px;background:#3a2a22;overflow:hidden}
+  .rank .barra i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:9px}
+  .fimBotoes{display:grid;gap:8px}.fimBotoes .linha{margin:0}
   #erro3d{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--madeira);z-index:9}
   #erro3d.on{display:grid}
   @media (max-width:420px){.jog small{display:none}.jog{padding:6px 8px}}
@@ -144,12 +160,13 @@
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
 <div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
 
-<dialog id="fim">
-  <h2 class="titulo" id="fimTit" style="font-size:26px"></h2>
-  <ul class="rank" id="rank"></ul>
-  <p class="sub" id="fimAviso" style="margin-bottom:12px"></p>
-  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-    <button id="fimVer">Ver tabuleiro</button><button id="fimSala">Sair da sala</button><button class="prim" id="fimDeNovo">Jogar de novo</button>
+<dialog id="fim" aria-labelledby="fimTit">
+  <div class="fimTopo"><div id="fimIco"></div><h2 class="titulo" id="fimTit"></h2><p id="fimSub"></p></div>
+  <ol class="rank" id="rank"></ol>
+  <p class="sub" id="fimAviso" style="text-align:center"></p>
+  <div class="fimBotoes">
+    <button class="prim" id="fimDeNovo">Jogar de novo</button>
+    <div class="linha"><button id="fimVer">Ver tabuleiro</button><button id="fimSala">Sair da sala</button></div>
   </div>
 </dialog>
 
@@ -165,16 +182,21 @@
 <script type="module">
 import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
-import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.4.0';
-import { criaSom } from '/som.js?v=0.4.0';
+import { GLTFLoader } from '/vendor/GLTFLoader.js';
+import { RoomEnvironment } from '/vendor/RoomEnvironment.js';
+import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.5.0';
+import { criaSom } from '/som.js?v=0.5.0';
 {
-const VERSAO = 'v0.4.0';
+const VERSAO = 'v0.5.0';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
-  { nome: 'Verde', hex: 0x4bb543, css: '#4bb543' }, { nome: 'Azul', hex: 0x2f6fd8, css: '#5b8fe6' },
-  { nome: 'Amarelo', hex: 0xf4c21c, css: '#f4c21c' }, { nome: 'Laranja', hex: 0xff7a1a, css: '#ff7a1a' },
+  { nome: 'Verde', hex: 0x35b84a, css: '#46c45a' }, { nome: 'Azul', hex: 0x2a6fe8, css: '#5b93f0' },
+  { nome: 'Amarelo', hex: 0xffc21a, css: '#ffc933' }, { nome: 'Laranja', hex: 0xff6a1a, css: '#ff8a3d' },
 ];
+// cada jogador também tem um símbolo: o jogo não depende só da cor
+const SIMB = ['<circle cx="12" cy="15.5" r="2.8"/>', '<path d="M12 12 15.2 18H8.8z"/>', '<rect x="9.4" y="13" width="5.2" height="5.2" rx=".6"/>', '<path d="m12 11.8 3.6 3.7-3.6 3.7-3.6-3.7z"/>'];
+const icone = (i, t = 22) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C8.2 7.2 4.8 10.6 4.8 15.2a7.2 7.2 0 0 0 14.4 0c0-4.6-3.4-8-7.2-13.7z" fill="${CORES[i].css}" stroke="rgba(0,0,0,.35)" stroke-width="1"/><path d="M9 7.5c-1.2 1.8-2 3.2-2.2 4.6" stroke="rgba(255,255,255,.55)" stroke-width="1.4" fill="none" stroke-linecap="round"/><g fill="#1b120e" opacity=".8">${SIMB[i]}</g></svg>`;
 const som = criaSom('estica');
 const rotuloSom = () => { const m = som.mudo(); $('somOnda').toggleAttribute('hidden', m); $('somX').toggleAttribute('hidden', !m); $('btnSom').setAttribute('aria-label', m ? 'Ligar som' : 'Desligar som'); };
 $('btnSom').onclick = () => { som.mudo(!som.mudo()); rotuloSom(); }; rotuloSom();
@@ -190,11 +212,14 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a1d18);
+// ambiente de estúdio: o plástico das peças ganha brilho e o tabuleiro não fica chapado
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 7; controls.maxPolarAngle = 1.25;
-scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2a23, 1.1));
-const sol = new THREE.DirectionalLight(0xffffff, 1.6);
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2a23, 0.55));
+const sol = new THREE.DirectionalLight(0xfff3e2, 2.1);
 sol.position.set(4, 12, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
 Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); scene.add(sol);
 { // toalha xadrez
@@ -203,29 +228,31 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sc
   g.fillStyle = '#d9452f'; g.fillRect(0, 0, 32, 32);
   const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(18, 18); tx.magFilter = THREE.NearestFilter; tx.colorSpace = THREE.SRGBColorSpace;
   const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: tx, roughness: .95 }));
-  mesa.rotation.x = -Math.PI / 2; mesa.position.y = -0.3; mesa.receiveShadow = true; scene.add(mesa);
+  mesa.rotation.x = -Math.PI / 2; mesa.position.y = -0.32; mesa.receiveShadow = true; scene.add(mesa);
 }
 const board = buildBoard();
-{ // tabuleiro
-  const s = new THREE.Shape(), R = N + 0.85;
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s[i ? 'lineTo' : 'moveTo'](R * Math.cos(a), R * Math.sin(a)); }
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.18, bevelSegments: 3 });
-  geo.rotateX(-Math.PI / 2); geo.translate(0, -0.3, 0);
-  const tab = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x241a16, roughness: .55 })); tab.castShadow = tab.receiveShadow = true; scene.add(tab);
-}
-const pecaGeo = new THREE.LatheGeometry([[0, 0], [.2, .02], [.24, .1], [.2, .22], [.1, .34], [0, .42]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
-const encaixeGeo = new THREE.CircleGeometry(0.2, 20); encaixeGeo.rotateX(-Math.PI / 2);
-const encaixeMat = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: .9 });
-const pecaMats = CORES.map(c => new THREE.MeshStandardMaterial({ color: c.hex, roughness: .35 }));
+// tabuleiro, pino, peça e encaixe modelados no Blender (ferramentas/pecas_blender.py)
+const modelos = {};
+try { (await new GLTFLoader().loadAsync('/modelos/estica.glb?v=0.5.0')).scene.traverse(o => { if (o.isMesh) modelos[o.name] = o.geometry; }); }
+catch (e) { console.error('Modelos 3D não carregaram', e); $('erro3d').classList.add('on'); throw e; }
+const plastico = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: .32, clearcoat: .7, clearcoatRoughness: .25, ...extra });
+{ const tab = new THREE.Mesh(modelos.tabuleiro, plastico(0x2b1a13, { roughness: .45, clearcoat: .5 })); tab.receiveShadow = true; tab.castShadow = true; scene.add(tab); }
+const pecaGeo = modelos.peca, encaixeGeo = modelos.encaixe;
+const encaixeMat = new THREE.MeshStandardMaterial({ color: 0x0e0907, roughness: .8 });
+const pecaMats = CORES.map(c => plastico(c.hex, { roughness: .25, clearcoat: 1 }));
 const centro = t => t.pts.reduce((v, p) => v.add(pos(...p)), new THREE.Vector3()).multiplyScalar(1 / 3);
 // peças iguais viram uma malha só: 1 desenho em vez de 1 por peça
 const molde = new THREE.Object3D();
 function serie(geo, mat, max, sombra) { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.castShadow = sombra; m.frustumCulled = false; scene.add(m); return m; }
-function poe(m, i, p) { molde.position.copy(p); molde.rotation.set(0, 0, 0); molde.scale.set(1, 1, 1); molde.updateMatrix(); m.setMatrixAt(i, molde.matrix); m.count = Math.max(m.count, i + 1); m.instanceMatrix.needsUpdate = true; }
+function poe(m, i, p, giro = 0) { molde.position.copy(p); molde.rotation.set(0, giro, 0); molde.scale.set(1, 1, 1); molde.updateMatrix(); m.setMatrixAt(i, molde.matrix); m.count = Math.max(m.count, i + 1); m.instanceMatrix.needsUpdate = true; }
 const encaixes = serie(encaixeGeo, encaixeMat, board.tris.length, false);
-board.tris.forEach((t, i) => poe(encaixes, i, centro(t).setY(0.005)));
-const pinoGeo = new THREE.CylinderGeometry(0.075, 0.09, 0.42, 10); pinoGeo.translate(0, 0.21, 0);
-const pinoMat = new THREE.MeshStandardMaterial({ color: 0xd8b48a, roughness: .5 }); // madeira clara: o pino preto sumia no tabuleiro
+// cada encaixe aponta para o vértice "sozinho" do seu triângulo (para cima ou para baixo)
+board.tris.forEach((t, i) => {
+  const c = centro(t), ps = t.pts.map(p => pos(...p)), ponta = ps.find(p => ps.filter(o => Math.abs(o.z - p.z) < 1e-6).length === 1);
+  poe(encaixes, i, c.clone().setY(0.005), Math.atan2(-(ponta.x - c.x), -(ponta.z - c.z)));
+});
+const pinoGeo = modelos.pino;
+const pinoMat = plastico(0xd9a66b, { roughness: .4, clearcoat: .4 }); // caramelo: claro contra o tabuleiro escuro e mais escuro que o elástico
 const pinos = serie(pinoGeo, pinoMat, board.pegs.length, true);
 const alvoGeo = new THREE.SphereGeometry(0.45, 8, 6), alvoMat = new THREE.MeshBasicMaterial({ visible: false });
 const pinoAlvo = [], pinoPorChave = {};
@@ -236,7 +263,7 @@ for (const [q, r] of board.pegs) {
 }
 const anelGeo = new THREE.TorusGeometry(0.2, 0.035, 8, 24); anelGeo.rotateX(Math.PI / 2);
 const marcadores = new THREE.Group(); scene.add(marcadores);
-const elasticoMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: .6 });
+const elasticoMat = new THREE.MeshStandardMaterial({ color: 0xfbf4e4, roughness: .55, emissive: 0x2a2418 });
 const elasticoGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6); elasticoGeo.translate(0, 0.5, 0); elasticoGeo.rotateX(Math.PI / 2);
 const elasticos = serie(elasticoGeo, elasticoMat, board.bands.length, true);
 const pecas3d = pecaMats.map(m => serie(pecaGeo, m, board.tris.length, true));
@@ -379,7 +406,7 @@ function aplica(s) {
 function resetaTabuleiro() { if ($('fim').open) fechaFim(); for (const m of [elasticos, ...pecas3d]) m.count = 0; animacoes.length = 0; mudou(); desenhados = 0; pecas = new Set(); local = null; }
 function mostraSala() {
   $('codigo').textContent = sala.codigo; $('msgSala').textContent = '';
-  $('listaJog').innerHTML = sala.jogadores.map((p, i) => `<li style="--c:${cor(i).css}"><span class="gota"></span>${esc(p.nome)}${p.id === sala.dono ? ' (dono)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('')
+  $('listaJog').innerHTML = sala.jogadores.map((p, i) => `<li style="--c:${cor(i).css}">${icone(i)}${esc(p.nome)}${p.id === sala.dono ? ' (dono)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('')
     + (sala.jogadores.length < 4 ? `<li style="color:var(--apagado)">Lugar livre: até 4 jogadores</li>` : '');
   const dono = sala.dono === meuId();
   $('btnComecar').hidden = !dono; $('btnComecar').disabled = sala.jogadores.length < 2;
@@ -390,16 +417,17 @@ function hud() {
   const j = sala.jogo;
   const fora = i => !!j.out?.[i];
   $('placar').innerHTML = sala.jogadores.map((p, i) => `<div class="jog ${i === j.turn && !j.over ? 'vez' : ''} ${p.online && !fora(i) ? '' : 'off'}" style="--c:${cor(i).css}">
-    <span class="gota"></span><span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos${fora(i) ? ', saiu da partida' : ''}">${j.score[i]}</span><small>${esc(p.nome)}${fora(i) ? ' (saiu)' : ''}</small></div>`).join('');
+    ${icone(i, 26)}<span class="num" aria-label="${esc(p.nome)}: ${j.score[i]} triângulos${fora(i) ? ', saiu da partida' : ''}">${j.score[i]}</span><span class="nome">${esc(p.nome)}${fora(i) ? ' (saiu)' : ''}</span>
+    ${j.over ? '' : `<span class="el" title="Elásticos que ainda tem">${j.bandsLeft[i]} el.</span>`}</div>`).join('');
   botaoPlacar();
   const vez = sala.jogadores[j.turn], minha = j.turn === meuIndice();
   $('btnDesistir').hidden = j.over || fora(meuIndice());
   $('status').style.setProperty('--c', cor(j.turn).css);
-  $('status').innerHTML = j.over ? 'Fim de jogo!'
+  $('status').innerHTML = (j.over ? '' : icone(j.turn, 24)) + '<span>' + (j.over ? 'Fim de jogo!'
     : fora(meuIndice()) ? `Você saiu desta partida. Vez de <b>${esc(vez.nome)}</b>`
     : !minha ? `Vez de <b>${esc(vez.nome)}</b>${vez.online ? '' : ' (desconectou, esperando voltar)'}`
     : escolhido ? '<b>Sua vez</b>: agora toque no pino onde o elástico termina'
-    : `<b>Sua vez</b>: toque no pino onde o elástico começa · ${j.bandsLeft[j.turn]} elásticos`;
+    : '<b>Sua vez</b>: toque no pino onde o elástico começa') + '</span>';
 }
 function limpaSelecao() { escolhido = null; marcadores.clear(); mudou(); }
 function toque(k) {
@@ -414,7 +442,7 @@ function toque(k) {
   if (!opcoes.length) { som.toca('erro'); return toast('Desse pino não sai elástico', '#efe7d2'); }
   escolhido = { k, opcoes }; marcadores.clear(); mudou(); som.toca('pino');
   const c = cor(j.turn).hex;
-  const add = (kk, op) => { const m = new THREE.Mesh(anelGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op })); m.position.copy(pos(...pinoPorChave[kk], 0.43)); marcadores.add(m); };
+  const add = (kk, op) => { const m = new THREE.Mesh(anelGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op })); m.position.copy(pos(...pinoPorChave[kk], 0.47)); marcadores.add(m); };
   add(k, 1); for (const b of opcoes) add(b.ends[0] === k ? b.ends[1] : b.ends[0], 0.7);
   hud();
 }
@@ -428,8 +456,12 @@ function mostraFim(comSom) {
   const ordem = [...sala.jogadores.keys()].sort((a, b) => fora(a) - fora(b) || j.score[b] - j.score[a]);
   const top = j.score[ordem[0]], venc = ordem.filter(i => !fora(i) && j.score[i] === top);
   $('fimTit').textContent = venc.length > 1 ? 'Empate!' : venc[0] === meuIndice() ? 'Você venceu!' : `${sala.jogadores[venc[0]].nome} venceu!`;
+  const coroa = '<svg class="coroa" width="40" height="24" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 20 2 6l10 7 8-11 8 11 10-7-2 14z" fill="#ffd45c" stroke="#8a5a12" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  $('fimIco').innerHTML = coroa + venc.map(i => icone(i, 56)).join('');
+  $('fimSub').textContent = `${top} triângulo${top === 1 ? '' : 's'}${venc.length > 1 ? ' cada' : ''}`;
   if (comSom) som.toca(venc.includes(meuIndice()) ? 'vitoria' : 'derrota');
-  $('rank').innerHTML = ordem.map(i => `<li style="--c:${cor(i).css}"><b>${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}</b><span class="num">${j.score[i]}</span></li>`).join('');
+  const max = Math.max(1, ...j.score);
+  $('rank').innerHTML = ordem.map((i, n) => `<li class="${venc.includes(i) ? 'ganhou' : ''}" style="--c:${cor(i).css};--w:${Math.round(j.score[i] / max * 100)}%"><span class="pos">${n + 1}º</span>${icone(i, 24)}<span class="nome">${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}${i === meuIndice() ? ' · você' : ''}</span><span class="num">${j.score[i]}</span><span class="barra"><i></i></span></li>`).join('');
   const dono = sala.dono === meuId();
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
   abreFim();
