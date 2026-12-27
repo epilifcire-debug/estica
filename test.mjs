@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import WebSocket from 'ws';
 import http from 'node:http';
-import { buildBoard, newGame, play, isLegal, forfeit, fromPublic } from './public/logic.js';
+import { buildBoard, newGame, play, isLegal, forfeit, fromPublic, jogadaDoComputador } from './public/logic.js';
 
 // regras: triângulo que ficou sem peça não vai para o próximo jogador; desistência
 {
@@ -22,6 +22,14 @@ import { buildBoard, newGame, play, isLegal, forfeit, fromPublic } from './publi
   forfeit(h, 2); assert.equal(h.over, true);
   const k = fromPublic(b0, { players: 2, turn: 1, over: false, bandsLeft: [9, 10], score: [0, 0], owner: Array(b0.tris.length).fill(-1), placed: [0], out: [false, false] });
   assert.equal(k.turn, 1); assert.ok(k.pegsUsed.size === 4);
+  // treino: o computador só faz jogada válida, termina a partida e ganha de quem joga ao acaso
+  let ganhou = 0;
+  for (let n = 0; n < 12; n++) {
+    const t = newGame(b0, 2);
+    while (!t.over) { const L = b0.bands.filter(b => isLegal(t, b)), b = t.turn ? jogadaDoComputador(t) : L[Math.floor(Math.random() * L.length)]; assert.ok(play(t, b.id)); }
+    ganhou += t.score[1] > t.score[0];
+  }
+  assert.ok(ganhou >= 9, 'computador ganhou só ' + ganhou + ' de 12');
   console.log('regras ok');
 }
 const PORT = 3999, URL0 = `http://localhost:${PORT}`;

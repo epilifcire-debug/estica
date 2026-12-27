@@ -91,3 +91,18 @@ export function play(s, bandId) {
 }
 
 export const pegKey = key;
+
+// ---------- computador do treino ----------
+// quantos triângulos esta jogada fecha; `antes` são ligações que já teriam sido feitas
+function fecharia(s, band, antes = []) {
+  const e = new Set([...s.edges, ...antes, ...band.edges]), tem = new Set([...s.edges, ...antes]);
+  return s.board.tris.filter(t => s.owner[t.id] === -1 && t.edges.some(x => !tem.has(x)) && t.edges.every(x => e.has(x))).length;
+}
+// fecha o máximo que der; sem nada para fechar, escolhe a jogada que menos entrega ao adversário
+export function jogadaDoComputador(s, rnd = Math.random) {
+  const pode = s.board.bands.filter(b => isLegal(s, b)).sort(() => rnd() - .5);
+  const melhor = pode.map(b => [fecharia(s, b), b]).sort((a, b) => b[0] - a[0])[0];
+  if (!melhor || melhor[0]) return melhor?.[1];
+  const entrega = b => Math.max(0, ...pode.filter(o => o !== b).map(o => fecharia(s, o, b.edges)));
+  return pode.slice(0, 16).map(b => [entrega(b), b]).sort((a, b) => a[0] - b[0])[0][1];
+}

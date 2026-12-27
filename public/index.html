@@ -39,7 +39,7 @@
   .logo h1{font-size:34px;line-height:1}
   .sub{color:var(--apagado);font-size:15px;margin-bottom:6px}
   .abas{display:flex;gap:4px;background:#1c1411;border-radius:12px;padding:4px;margin:16px 0 4px}
-  .abas button{flex:1;border:none;background:none;min-height:40px}
+  .abas button{flex:1;border:none;background:none}
   .abas button[aria-selected=true]{background:var(--madeira-2)}
   .msg{min-height:20px;font-size:14px;color:var(--erro);margin-top:10px}
   .linha{display:flex;gap:8px;margin-top:12px}.linha>*{flex:1}
@@ -55,6 +55,9 @@
   <section class="cartao" id="telaLogin" hidden>
     <div class="logo"><svg width="40" height="36" viewBox="0 0 96 84" aria-hidden="true"><polygon points="48,6 90,78 6,78" fill="#4bb543" stroke="#efe7d2" stroke-width="6" stroke-linejoin="round"/><circle cx="48" cy="6" r="6" fill="#111"/><circle cx="90" cy="78" r="6" fill="#111"/><circle cx="6" cy="78" r="6" fill="#111"/></svg><h1 class="titulo">Estica!</h1></div>
     <p class="sub">Estique elásticos, feche triângulos. Até 4 pessoas, cada uma no seu celular.</p>
+    <div class="linha"><button class="prim btnTreino">Treinar contra o computador</button></div>
+    <div class="linha"><button class="comoJoga">Como se joga</button></div>
+    <p class="ou">para jogar com amigos, entre</p>
     <div id="google" hidden><div id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin-top:16px"></div><p class="ou">ou com usuário e senha</p></div>
     <div class="abas" role="tablist">
       <button role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
@@ -63,7 +66,7 @@
     <form id="fEntrar">
       <label for="eLogin">Usuário ou e-mail</label><input id="eLogin" autocomplete="username" required>
       <label for="eSenha">Senha</label><input id="eSenha" type="password" autocomplete="current-password" required>
-      <div class="linha"><button class="prim">Entrar</button></div>
+      <div class="linha"><button>Entrar</button></div>
     </form>
     <form id="fCriar" hidden>
       <label for="cUsuario">Usuário</label><input id="cUsuario" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]+" title="Letras, números, ponto ou _">
@@ -84,6 +87,7 @@
       <div><label for="codSala">Código da sala</label><input id="codSala" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em" required></div>
       <button>Entrar</button>
     </form>
+    <div class="linha"><button class="btnTreino">Treinar contra o computador</button><button class="comoJoga">Como se joga</button></div>
     <p class="msg" id="msgLobby" role="alert"></p>
     <div class="adm" id="adm" hidden></div>
     <div class="linha"><button class="link" id="btnSairConta">Sair da conta</button></div>
@@ -105,28 +109,31 @@
 <style>
   #placar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 8px 0;justify-content:center;pointer-events:none}
   .jog{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;min-width:0;flex:0 1 112px;background:rgba(30,20,16,.92);border:1px solid #4a372e;border-radius:14px;padding:6px 9px 6px 7px;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s,opacity .2s}
-  .jog .ico{grid-row:span 2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+  .jog .ico{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
   .jog .num{font-size:22px;line-height:1}
-  .jog .nome{font-size:11px;color:var(--apagado);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-  .jog .el{position:absolute;top:-7px;right:6px;font-size:10px;line-height:1;padding:3px 6px;border-radius:99px;background:#1a110d;border:1px solid #4a372e;color:var(--elastico)}
+  .jog .nome{grid-column:1/-1;font-size:12px;color:var(--apagado);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .jog .el{position:absolute;top:-7px;right:5px;font-size:12px;line-height:1;padding:3px 6px;border-radius:99px;background:#1a110d;border:1px solid #4a372e;color:var(--elastico)}
   .jog.vez{border-color:var(--c);box-shadow:0 0 0 1.5px var(--c),0 6px 18px rgba(0,0,0,.45);transform:translateY(3px)}
   .jog.off{opacity:.45}
   #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(42,29,24,.95) 35%);display:flex;flex-direction:column;gap:6px;align-items:center}
   #status{font-size:15px;text-align:left;max-width:min(94vw,520px);min-height:40px;display:flex;align-items:center;gap:8px;background:rgba(30,20,16,.92);border:1px solid var(--linha);border-radius:99px;padding:6px 16px 6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   #status:empty{display:none}
-  #btnSom{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);color:var(--elastico);z-index:4}
+  #btnSom{position:fixed;top:calc(env(safe-area-inset-top) + 72px);right:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);color:var(--elastico);z-index:4}
   #btnSom[hidden],#btnSom [hidden]{display:none}
-  #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:68px;min-height:48px;padding:6px 12px;font-size:13px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
+  #btnDesistir{position:fixed;top:calc(env(safe-area-inset-top) + 72px);right:68px;min-height:48px;padding:6px 12px;font-size:14px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #status b{color:var(--c)}
-  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 118px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
+  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 128px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;font-size:28px;transition:opacity .2s,transform .2s;background:rgba(42,29,24,.92);padding:6px 16px;border-radius:14px;white-space:nowrap}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   .faixa{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:5;background:var(--elastico);color:var(--madeira);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 20px)}
-  .faixa button{min-height:36px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
-  dialog{margin:auto;border:1px solid var(--linha);border-radius:20px;background:var(--madeira);color:var(--texto);padding:22px 20px 18px;width:min(92vw,400px);box-shadow:0 14px 50px rgba(0,0,0,.55)}
+  #btnRegras{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:12px;min-height:48px;padding:6px 14px;font-size:14px;border-radius:12px;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
+  #regras ul{padding-left:20px;margin:12px 0 18px;line-height:1.45}#regras li{margin:8px 0}
+  .duplo{display:grid;gap:8px;margin-top:16px}
+  .faixa button{min-height:44px;padding:6px 12px;background:var(--madeira);color:var(--texto);border:none}
+  dialog{margin:auto;border:1px solid var(--linha);border-radius:20px;background:var(--madeira);color:var(--texto);padding:22px 20px 18px;width:min(92vw,400px);max-height:calc(100dvh - 24px);overflow-y:auto;box-shadow:0 14px 50px rgba(0,0,0,.55)}
   dialog[open]{animation:entra .22s ease-out}
   @keyframes entra{from{opacity:0;transform:scale(.94)}}
   dialog::backdrop{background:rgba(20,12,10,.6)}
-  #btnPlacar{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:12px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
+  #btnPlacar{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:96px;width:48px;height:48px;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(42,29,24,.92);border:1px solid var(--linha);z-index:4}
   #btnPlacar span,#btnPlacar span::before,#btnPlacar span::after{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--elastico);position:relative}
   #btnPlacar span::before,#btnPlacar span::after{content:"";position:absolute;left:0}#btnPlacar span::before{top:-7px}#btnPlacar span::after{top:7px}
   .fimTopo{text-align:center}
@@ -147,6 +154,8 @@
   #erro3d{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--madeira);z-index:9}
   #erro3d.on{display:grid}
   @media (max-width:420px){.jog small{display:none}.jog{padding:6px 8px}}
+  @media (max-height:600px){dialog{padding:14px 16px}#fim .coroa{display:none}#fim .ico{width:36px;height:36px}#fimTit{font-size:22px;margin-top:2px}.rank{margin:8px 0;gap:5px}.rank li{padding:4px 10px 6px 6px;row-gap:2px}.rank li .ico{width:20px;height:20px}#barra .assin{display:none}}
+  @media (max-height:460px){.fimTopo{display:flex;align-items:center;justify-content:center;gap:10px}#fimSub{margin:0}#fim{width:min(92vw,560px)}.rank{grid-template-columns:1fr 1fr}#btnRegras,#btnSom,#btnDesistir,#btnPlacar{top:calc(env(safe-area-inset-top) + 10px)}#btnRegras{left:12px}#btnPlacar{top:calc(env(safe-area-inset-top) + 66px);left:12px}}
 </style>
 <div id="placar" aria-live="polite" hidden></div>
 <div id="toast" class="titulo" role="status"></div>
@@ -156,12 +165,31 @@
 </div>
 <button id="btnPlacar" aria-label="Abrir o placar final" title="Placar final" hidden><span></span></button>
 <button id="btnSom" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path id="somOnda" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path id="somX" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-<button id="btnDesistir" hidden>Sair da partida</button>
+<button id="btnDesistir" hidden>Sair</button>
+<button id="btnRegras" class="comoJoga" hidden>Regras</button>
 <div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
 <div class="faixa" id="faixaVersao" role="status" hidden>Tem versão nova do Estica! <button id="btnAtualizar">Atualizar</button></div>
 
+<dialog id="regras" aria-labelledby="tRegras">
+  <h2 class="titulo" id="tRegras" style="font-size:28px;outline:none" tabindex="-1" autofocus>Como se joga</h2>
+  <ul>
+    <li><b>Na sua vez,</b> toque num pino e depois em outro que brilha. O elástico estica por 4 pinos em linha reta.</li>
+    <li>Cada elástico novo precisa <b>encostar</b> em um que já está no tabuleiro.</li>
+    <li><b>Fechou um triângulo?</b> Ele recebe a sua peça e vale 1 ponto, não importa de quem são os elásticos.</li>
+    <li>Depois da jogada, a vez passa. O número no alto do placar mostra quantos elásticos cada um ainda tem.</li>
+    <li>Quando ninguém mais pode jogar, <b>vence quem fez mais triângulos</b>.</li>
+  </ul>
+  <form method="dialog"><button class="prim" style="width:100%">Entendi</button></form>
+</dialog>
+
+<dialog id="sair" aria-labelledby="tSair">
+  <h2 class="titulo" id="tSair" style="font-size:26px"></h2>
+  <p class="sub" id="sairTxt" style="margin-top:8px"></p>
+  <div class="duplo"><button class="prim" id="sairNao" autofocus>Continuar jogando</button><button id="sairSim">Sair</button></div>
+</dialog>
+
 <dialog id="fim" aria-labelledby="fimTit">
-  <div class="fimTopo"><div id="fimIco"></div><h2 class="titulo" id="fimTit"></h2><p id="fimSub"></p></div>
+  <div class="fimTopo"><div id="fimIco"></div><h2 class="titulo" id="fimTit" tabindex="-1" autofocus style="outline:none"></h2><p id="fimSub"></p></div>
   <ol class="rank" id="rank"></ol>
   <p class="sub" id="fimAviso" style="text-align:center"></p>
   <div class="fimBotoes">
@@ -184,10 +212,10 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { GLTFLoader } from '/vendor/GLTFLoader.js';
 import { RoomEnvironment } from '/vendor/RoomEnvironment.js';
-import { buildBoard, fromPublic, isLegal, N, pegKey } from '/logic.js?v=0.5.0';
-import { criaSom } from '/som.js?v=0.5.0';
+import { buildBoard, fromPublic, isLegal, N, pegKey, newGame, play, jogadaDoComputador } from '/logic.js?v=0.6.0';
+import { criaSom } from '/som.js?v=0.6.0';
 {
-const VERSAO = 'v0.5.0';
+const VERSAO = 'v0.6.0';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
@@ -233,7 +261,7 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sc
 const board = buildBoard();
 // tabuleiro, pino, peça e encaixe modelados no Blender (ferramentas/pecas_blender.py)
 const modelos = {};
-try { (await new GLTFLoader().loadAsync('/modelos/estica.glb?v=0.5.0')).scene.traverse(o => { if (o.isMesh) modelos[o.name] = o.geometry; }); }
+try { (await new GLTFLoader().loadAsync('/modelos/estica.glb?v=0.6.0')).scene.traverse(o => { if (o.isMesh) modelos[o.name] = o.geometry; }); }
 catch (e) { console.error('Modelos 3D não carregaram', e); $('erro3d').classList.add('on'); throw e; }
 const plastico = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: .32, clearcoat: .7, clearcoatRoughness: .25, ...extra });
 { const tab = new THREE.Mesh(modelos.tabuleiro, plastico(0x2b1a13, { roughness: .45, clearcoat: .5 })); tab.receiveShadow = true; tab.castShadow = true; scene.add(tab); }
@@ -285,18 +313,22 @@ function colocaPeca(tid, jogador, animar) {
   cai(animar && !calmo ? 1.4 : 0); mudou();
   if (animar && !calmo) animacoes.push({ t0: performance.now() + 220, dur: 300, f: k => cai(1.4 * (1 - k) * (1 - k)) });
 }
+const BORDA = 1.13; // da ponta dos pinos até a moldura
 function ajusta() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // o tabuleiro inteiro cabe na faixa livre entre o placar e o aviso: nenhum pino fica embaixo deles
+  const w = innerWidth, menu = !$('painel').hidden, topo = menu ? 0 : $('placar').getBoundingClientRect().bottom + 4, h = Math.max(120, (menu ? innerHeight : $('barra').getBoundingClientRect().top) - topo);
+  renderer.setSize(w, innerHeight); camera.aspect = w / h; camera.setViewOffset(w, h, 0, -topo, w, innerHeight);
   // em pé: olha de lado para o lado reto do hexágono ficar na largura (cabe maior)
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), emPe = w < h;
-  const d = Math.max(5.4 / t, (emPe ? 4.45 : 5.3) / (t * camera.aspect));
-  controls.maxDistance = d * 1.4;
   const incl = emPe ? 0.22 : 0.36, giro = emPe ? Math.PI / 2 : 0;
+  const dir = new THREE.Vector3(Math.sin(giro) * incl, Math.sqrt(1 - incl * incl), Math.cos(giro) * incl), lado = new THREE.Vector3(Math.cos(giro), 0, -Math.sin(giro)), cima = dir.clone().cross(lado);
+  let d = 0; for (const [q, r] of board.pegs) { const p = pos(q, r).multiplyScalar(BORDA); d = Math.max(d, Math.abs(p.dot(lado)) / (t * camera.aspect) + p.dot(dir), Math.abs(p.dot(cima)) / t + p.dot(dir)); }
+  controls.maxDistance = d * 1.4;
   camera.position.set(Math.sin(giro) * d * incl, d * Math.sqrt(1 - incl * incl), Math.cos(giro) * d * incl);
   controls.target.set(0, 0, 0); controls.update(); mudou();
 }
 addEventListener('resize', ajusta); ajusta();
+new ResizeObserver(() => ajusta()).observe($('barra')); new ResizeObserver(() => ajusta()).observe($('placar'));
 renderer.setAnimationLoop(now => {
   if (animacoes.length) mudou();
   for (let i = animacoes.length - 1; i >= 0; i--) { const a = animacoes[i], k = Math.min(1, Math.max(0, (now - a.t0) / a.dur)); a.f(k); if (k >= 1) animacoes.splice(i, 1); }
@@ -307,7 +339,8 @@ renderer.setAnimationLoop(now => {
 
 // ================= conta =================
 let sessao = null; try { sessao = JSON.parse(localStorage.getItem('estica-sessao')); } catch {}
-const meuId = () => sessao && JSON.parse(atob(sessao.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).id;
+let treino = null;
+const meuId = () => treino ? 'eu' : sessao && JSON.parse(atob(sessao.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).id;
 async function chama(rota, corpo) {
   const r = await fetch(rota, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(sessao && { authorization: 'Bearer ' + sessao.token }) }, body: corpo && JSON.stringify(corpo) });
   const d = await r.json().catch(() => ({ erro: 'Sem resposta do servidor' }));
@@ -353,11 +386,45 @@ function conecta() {
     $('faixaConexao').hidden = false; setTimeout(conecta, espera); espera = Math.min(espera * 2, 15000);
   };
 }
-const manda = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+const manda = m => treino ? treinoRecebe(m) : ws?.readyState === 1 && ws.send(JSON.stringify(m));
+// treino contra o computador: roda só no aparelho
+function publicaTreino(ultima) {
+  const j = treino;
+  aplica({ codigo: 'treino', dono: 'eu', ultima, jogadores: [{ id: 'eu', nome: sessao?.usuario || 'Você', online: true }, { id: 'cpu', nome: 'Computador', online: true }],
+    jogo: { players: 2, turn: j.turn, over: j.over, bandsLeft: [...j.bandsLeft], score: [...j.score], placed: [...j.placed], owner: [...j.owner], out: [...j.out] } });
+  if (!j.over && j.turn === 1) setTimeout(() => { if (treino === j) jogaTreino(jogadaDoComputador(j).id); }, 1100);
+}
+function jogaTreino(band) { const por = treino.turn, fechados = play(treino, band); if (fechados) publicaTreino({ por, fechados }); }
+function treinoRecebe(m) {
+  if (m.t === 'jogar' && treino.turn === 0) jogaTreino(m.band);
+  if (m.t === 'iniciar') { treino = newGame(board, 2); publicaTreino(null); }
+  if (m.t === 'sair') { treino = null; sala = null; limpaSelecao(); resetaTabuleiro(); if (sessao) conecta(); else mostra('telaLogin'); }
+}
+document.querySelectorAll('.btnTreino').forEach(b => b.onclick = () => { ws?.close(4000); ws = null; $('faixaConexao').hidden = true; treino = newGame(board, 2); publicaTreino(null); });
+document.querySelectorAll('.comoJoga').forEach(b => b.onclick = () => $('regras').showModal());
+// devolve false quando não há nada a perder
+function perguntaSair() {
+  if (!sala) return false;
+  const jogando = sala.jogo && !sala.jogo.over && !sala.jogo.out?.[meuIndice()];
+  $('tSair').textContent = treino ? 'Sair do treino?' : sala.jogo ? 'Sair da partida?' : 'Sair da sala?';
+  $('sairTxt').textContent = treino ? 'A partida contra o computador termina aqui.' : jogando ? 'Você perde a vez até o fim e os outros continuam jogando.' : 'Você deixa esta sala.';
+  $('sairNao').textContent = sala.jogo ? 'Continuar jogando' : 'Ficar na sala'; $('sair').showModal(); return true;
+}
+$('sairNao').onclick = () => $('sair').close();
+$('sairSim').onclick = () => { $('sair').close(); manda({ t: 'sair' }); };
+// Voltar do Android: fecha o que estiver aberto ou pergunta, em vez de sair do jogo no meio da partida.
+// O navegador só respeita uma entrada do histórico criada depois de um toque, por isso ela é posta no clique.
+let voltaPronta = history.state?.volta === 1;
+addEventListener('click', () => { if (!voltaPronta) { voltaPronta = true; history.pushState({ volta: 1 }, ''); } }, true);
+addEventListener('popstate', () => {
+  voltaPronta = false;
+  const d = document.querySelector('dialog[open]');
+  if (d) d.close(); else if (!perguntaSair()) history.back();
+});
 function erro(t) { const alvo = !sala ? 'msgLobby' : !sala.jogo ? 'msgSala' : null; if (alvo) $(alvo).textContent = t; else toast(t, '#efe7d2'); }
 function mostra(tela) {
   for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
-  $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = $('btnSom').hidden = !!tela;
+  $('painel').hidden = !tela; $('placar').hidden = $('barra').hidden = $('btnSom').hidden = $('btnRegras').hidden = !!tela; if (tela) ajusta();
   if (tela) $('btnDesistir').hidden = true;
   if (tela === 'telaLobby') { $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumoAdmin(); }
 }
@@ -425,7 +492,7 @@ function hud() {
   $('status').style.setProperty('--c', cor(j.turn).css);
   $('status').innerHTML = (j.over ? '' : icone(j.turn, 24)) + '<span>' + (j.over ? 'Fim de jogo!'
     : fora(meuIndice()) ? `Você saiu desta partida. Vez de <b>${esc(vez.nome)}</b>`
-    : !minha ? `Vez de <b>${esc(vez.nome)}</b>${vez.online ? '' : ' (desconectou, esperando voltar)'}`
+    : !minha ? `Vez ${treino ? 'do' : 'de'} <b>${esc(vez.nome)}</b>${vez.online ? '' : ' (desconectou, esperando voltar)'}`
     : escolhido ? '<b>Sua vez</b>: agora toque no pino onde o elástico termina'
     : '<b>Sua vez</b>: toque no pino onde o elástico começa') + '</span>';
 }
@@ -461,8 +528,8 @@ function mostraFim(comSom) {
   $('fimSub').textContent = `${top} triângulo${top === 1 ? '' : 's'}${venc.length > 1 ? ' cada' : ''}`;
   if (comSom) som.toca(venc.includes(meuIndice()) ? 'vitoria' : 'derrota');
   const max = Math.max(1, ...j.score);
-  $('rank').innerHTML = ordem.map((i, n) => `<li class="${venc.includes(i) ? 'ganhou' : ''}" style="--c:${cor(i).css};--w:${Math.round(j.score[i] / max * 100)}%"><span class="pos">${n + 1}º</span>${icone(i, 24)}<span class="nome">${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}${i === meuIndice() ? ' · você' : ''}</span><span class="num">${j.score[i]}</span><span class="barra"><i></i></span></li>`).join('');
-  const dono = sala.dono === meuId();
+  $('rank').innerHTML = ordem.map((i, n) => `<li class="${venc.includes(i) ? 'ganhou' : ''}" style="--c:${cor(i).css};--w:${Math.round(j.score[i] / max * 100)}%"><span class="pos">${n + 1}º</span>${icone(i, 24)}<span class="nome">${esc(sala.jogadores[i].nome)}${fora(i) ? ' (saiu)' : ''}${i === meuIndice() && sala.jogadores[i].nome !== 'Você' ? ' · você' : ''}</span><span class="num">${j.score[i]}</span><span class="barra"><i></i></span></li>`).join('');
+  const dono = sala.dono === meuId(); $('fimSala').textContent = treino ? 'Sair do treino' : 'Sair da sala';
   $('fimDeNovo').hidden = !dono; $('fimAviso').textContent = dono ? '' : 'Quem criou a sala pode começar outra partida.';
   abreFim();
 }
@@ -471,7 +538,7 @@ function abreFim() { if (!$('fim').open) $('fim').showModal(); botaoPlacar(); }
 const botaoPlacar = () => { $('btnPlacar').hidden = !sala?.jogo?.over || $('fim').open; };
 $('fim').addEventListener('close', botaoPlacar);
 const fechaFim = () => $('fim').close();
-$('btnDesistir').onclick = () => { if (confirm('Sair da partida? Você perde a vez até o fim e os outros continuam jogando.')) manda({ t: 'sair' }); };
+$('btnDesistir').onclick = perguntaSair;
 $('fimVer').onclick = fechaFim;
 $('btnPlacar').onclick = abreFim;
 $('fimDeNovo').onclick = () => { fechaFim(); manda({ t: 'iniciar' }); };
