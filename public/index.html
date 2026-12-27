@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#2a1d18">
 <title>Estica!</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="icon" href="/icons/icon-192.png?v=0.7.0">
+<link rel="apple-touch-icon" href="/icons/apple-180.png?v=0.7.0">
 <style>
   @font-face{font-family:"Fredoka";src:url(/fonts/fredoka-600.woff2) format("woff2");font-weight:600;font-display:swap}
   :root{--madeira:#2a1d18;--madeira-2:#3a2a23;--linha:#5a463c;--elastico:#efe7d2;--texto:#fff8ec;--apagado:#cbbca8;--erro:#ff9b85;
@@ -31,12 +31,32 @@
 </style>
 </head>
 <body>
+<!-- Abertura: a animação toca uma vez; toque ou tecla pula. Quem abre janela no começo espera window.abertura. -->
+<style>
+  #abertura{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(5vh,36px);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:var(--madeira);cursor:pointer;transition:opacity .3s}
+  #abertura.sai{opacity:0;pointer-events:none}
+  #abertura img{display:block;max-width:100%;height:auto}
+  #abertura .logoAb{width:min(62vw,34vh)}
+  #abertura .anim{width:min(100%,50vh);-webkit-mask:linear-gradient(#0000,#000 7%,#000 93%,#0000),linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 7%,#000 93%,#0000),linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask-composite:intersect}
+  @media (orientation:landscape) and (max-height:560px){#abertura{flex-direction:row}#abertura .logoAb{width:40vw}#abertura .anim{width:min(76vh,44vw)}}
+  @media (prefers-reduced-motion:reduce){#abertura .anim{display:none}}
+</style>
+<div id="abertura" aria-hidden="true"><img class="logoAb" src="/logo.webp?v=0.7.0" alt=""><img class="anim" src="/abertura.webp?v=0.7.0" alt="" width="540" height="540"></div>
+<script>
+window.abertura = new Promise(pronto => {
+  const a = document.getElementById('abertura'), anim = a.querySelector('.anim');
+  const fecha = () => { clearTimeout(t); removeEventListener('keydown', fecha); a.classList.add('sai'); setTimeout(() => a.remove(), 320); pronto(); };
+  let t = setTimeout(fecha, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 4000); // internet lenta: não espera a animação para sempre
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim.decode().then(() => { clearTimeout(t); t = setTimeout(fecha, 3200); }, fecha);
+  a.onclick = fecha; addEventListener('keydown', fecha);
+});
+</script>
 
 <style>
   #painel{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:rgba(28,19,16,.55);overflow-y:auto}
   .cartao{width:min(100%,380px);background:var(--madeira);border:1px solid var(--linha);border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-  .logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-  .logo h1{font-size:34px;line-height:1}
+  .logo{margin:-6px 0 8px}
+  .logo img{display:block;width:170px;height:auto;margin:0 auto}
   .sub{color:var(--apagado);font-size:15px;margin-bottom:6px}
   .abas{display:flex;gap:4px;background:#1c1411;border-radius:12px;padding:4px;margin:16px 0 4px}
   .abas button{flex:1;border:none;background:none}
@@ -53,7 +73,7 @@
 <div id="painel">
   <!-- Login / cadastro -->
   <section class="cartao" id="telaLogin" hidden>
-    <div class="logo"><svg width="40" height="36" viewBox="0 0 96 84" aria-hidden="true"><polygon points="48,6 90,78 6,78" fill="#4bb543" stroke="#efe7d2" stroke-width="6" stroke-linejoin="round"/><circle cx="48" cy="6" r="6" fill="#111"/><circle cx="90" cy="78" r="6" fill="#111"/><circle cx="6" cy="78" r="6" fill="#111"/></svg><h1 class="titulo">Estica!</h1></div>
+    <h1 class="logo"><img src="/logo.webp?v=0.7.0" alt="Estica!" width="800" height="658"></h1>
     <p class="sub">Estique elásticos, feche triângulos. Até 4 pessoas, cada uma no seu celular.</p>
     <div class="linha"><button class="prim btnTreino">Treinar contra o computador</button></div>
     <div class="linha"><button class="comoJoga">Como se joga</button></div>
@@ -212,10 +232,10 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { GLTFLoader } from '/vendor/GLTFLoader.js';
 import { RoomEnvironment } from '/vendor/RoomEnvironment.js';
-import { buildBoard, fromPublic, isLegal, N, pegKey, newGame, play, jogadaDoComputador } from '/logic.js?v=0.6.0';
-import { criaSom } from '/som.js?v=0.6.0';
+import { buildBoard, fromPublic, isLegal, N, pegKey, newGame, play, jogadaDoComputador } from '/logic.js?v=0.7.0';
+import { criaSom } from '/som.js?v=0.7.0';
 {
-const VERSAO = 'v0.6.0';
+const VERSAO = 'v0.7.0';
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
 const CORES = [
@@ -261,7 +281,7 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sc
 const board = buildBoard();
 // tabuleiro, pino, peça e encaixe modelados no Blender (ferramentas/pecas_blender.py)
 const modelos = {};
-try { (await new GLTFLoader().loadAsync('/modelos/estica.glb?v=0.6.0')).scene.traverse(o => { if (o.isMesh) modelos[o.name] = o.geometry; }); }
+try { (await new GLTFLoader().loadAsync('/modelos/estica.glb?v=0.7.0')).scene.traverse(o => { if (o.isMesh) modelos[o.name] = o.geometry; }); }
 catch (e) { console.error('Modelos 3D não carregaram', e); $('erro3d').classList.add('on'); throw e; }
 const plastico = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: .32, clearcoat: .7, clearcoatRoughness: .25, ...extra });
 { const tab = new THREE.Mesh(modelos.tabuleiro, plastico(0x2b1a13, { roughness: .45, clearcoat: .5 })); tab.receiveShadow = true; tab.castShadow = true; scene.add(tab); }
