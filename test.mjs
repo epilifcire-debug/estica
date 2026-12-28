@@ -30,6 +30,10 @@ import { buildBoard, newGame, play, isLegal, forfeit, fromPublic, jogadaDoComput
     ganhou += t.score[1] > t.score[0];
   }
   assert.ok(ganhou >= 9, 'computador ganhou só ' + ganhou + ' de 12');
+  // no Fácil ganha bem menos do que no Normal contra o próprio Normal
+  let facil = 0;
+  for (let k = 0; k < 20; k++) { const t = newGame(b0, 2); while (!t.over) assert.ok(play(t, jogadaDoComputador(t, Math.random, t.turn === 1).id)); facil += t.score[1] > t.score[0]; }
+  assert.ok(facil <= 6, 'o Fácil ganhou ' + facil + ' de 20 do Normal');
   console.log('regras ok');
 }
 const PORT = 3999, URL0 = `http://localhost:${PORT}`;

@@ -99,8 +99,9 @@ function fecharia(s, band, antes = []) {
   return s.board.tris.filter(t => s.owner[t.id] === -1 && t.edges.some(x => !tem.has(x)) && t.edges.every(x => e.has(x))).length;
 }
 // fecha o máximo que der; sem nada para fechar, escolhe a jogada que menos entrega ao adversário
-export function jogadaDoComputador(s, rnd = Math.random) {
+export function jogadaDoComputador(s, rnd = Math.random, facil = false) {
   const pode = s.board.bands.filter(b => isLegal(s, b)).sort(() => rnd() - .5);
+  if (facil && rnd() < .7) return pode[0]; // no Fácil, quase sempre joga sem olhar o tabuleiro
   const melhor = pode.map(b => [fecharia(s, b), b]).sort((a, b) => b[0] - a[0])[0];
   if (!melhor || melhor[0]) return melhor?.[1];
   const entrega = b => Math.max(0, ...pode.filter(o => o !== b).map(o => fecharia(s, o, b.edges)));
